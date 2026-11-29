@@ -1848,11 +1848,16 @@ describe('a missed card left alone', () => {
     return missed;
   }
 
+  it('opens the next group on the rung it was carried on', async () => {
+    const w = await doMount({ cards: cards(1), stages: ['recall'], retryGap: 100, rungs: { c0: { recall: 2 } } });
+    expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${ladder(100).length - 2} left`);
+  });
+
   it('ends the game unpassed and is carried to the next group', async () => {
     const w = await doMount({ cards: cards(4), stages: ['recall'], retryGap: 8 });
     const missed = await missTheLast(w);
     ensureEmitted(w, 'finished');
-    expect(w.emitted('carried')).toEqual([[idOf(missed), 'recall']]);
+    expect(w.emitted('carried')).toEqual([[idOf(missed), 'recall', 0]]);
     expect(w.emitted('passed')!.map(e => e[0])).not.toContain(idOf(missed));
   });
 
@@ -1868,7 +1873,7 @@ describe('a missed card left alone', () => {
 
 describe('the known mark', () => {
   const hueOf = async (score: { right: number; wrong: number }) => {
-    const w = await doMount({ cards: cards(1), stages: ['recall'], gameScores: { c0: { recall: score } } });
+    const w = await doMount({ cards: cards(1), stages: ['recall'], scores: { c0: score } });
     return Number(/oklch\([^ ]+ [^ ]+ ([\d.]+)\)/.exec(w.get('[data-testid="known"]').attributes('style')!)![1]);
   };
 
@@ -1908,8 +1913,31 @@ describe('the known mark', () => {
     });
   });
 
+  describe('in learning', () => {
+    const scored = { c0: { type: { right: 3, wrong: 0 } } };
+
+    it('is absent before a card with answers in the game is answered', async () => {
+      const w = await doMount({ cards: cards(1), stages: ['type'], gameScores: scored });
+      ensureHas(w, 'known', false);
+    });
+
+    it('shows once the card is answered right', async () => {
+      const w = await doMount({ cards: cards(1), stages: ['type'], gameScores: scored });
+      await doType(w, 'input', 'a0');
+      ensureHas(w, 'known');
+    });
+
+    it('shows on going back to a card answered right', async () => {
+      const w = await doMount({ cards: cards(4), stages: ['recall'], gameScores: Object.fromEntries(cards(4).map(c => [c.id, { recall: { right: 3, wrong: 0 } }])) });
+      await doRecall(w, true);
+      ensureHas(w, 'known', false);
+      await doClick(w, 'previous');
+      ensureHas(w, 'known');
+    });
+  });
+
   it('gives way to the ring once the card is missed', async () => {
-    const w = await doMount({ cards: cards(6), stages: ['recall'], retryGap: 4, gameScores: Object.fromEntries(cards(6).map(c => [c.id, { recall: { right: 2, wrong: 0 } }])) });
+    const w = await doMount({ cards: cards(6), stages: ['recall'], retryGap: 4, scores: Object.fromEntries(cards(6).map(c => [c.id, { right: 2, wrong: 0 }])) });
     ensureHas(w, 'known');
     await doRecall(w, false);
     while (!w.find('[data-testid="shows-left"]').exists()) await doRecall(w, true);
@@ -2454,7 +2482,7 @@ describe('review', () => {
     const missed = promptOf(w);
     await doRecall(w, false);
     ensureEmitted(w, 'finished');
-    expect(w.emitted('carried')).toEqual([[idOf(missed), 'recall']]);
+    expect(w.emitted('carried')).toEqual([[idOf(missed), 'recall', 0]]);
     expect(w.emitted('passed')!.map(e => e[0])).not.toContain(idOf(missed));
   });
 
@@ -2705,7 +2733,7 @@ function ensureTryAgainOffered(w: VueWrapper) {
   expect(w.find('[data-testid="try-again"]').exists()).toBe(true);
 }
 
-async function doMount(props: { cards: StudyCard[]; stages: string[]; retryGap?: number; resumeAt?: unknown; pool?: StudyCard[]; known?: string[]; seed?: string; scores?: Record<string, Score>; gameScores?: Record<string, GameScores>; games?: Record<string, string>; passed?: Record<string, string[]>; isSlow?: (game: string, ms: number) => boolean; introducing?: boolean; announce?: boolean; onPosition?: (p: unknown) => void }, attached = false) {
+async function doMount(props: { cards: StudyCard[]; stages: string[]; retryGap?: number; resumeAt?: unknown; pool?: StudyCard[]; known?: string[]; seed?: string; scores?: Record<string, Score>; gameScores?: Record<string, GameScores>; rungs?: Record<string, Record<string, number>>; games?: Record<string, string>; passed?: Record<string, string[]>; isSlow?: (game: string, ms: number) => boolean; introducing?: boolean; announce?: boolean; onPosition?: (p: unknown) => void }, attached = false) {
   return mountSuspended(Session, { props: { pool: props.cards, lang: 'nl', ...props } as never, ...(attached ? { attachTo: document.body } : {}) });
 }
 

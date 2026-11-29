@@ -35,16 +35,19 @@ describe('a backup', () => {
     store.rate('u1', Rating.Good);
     sessions.set('review-left:1:recall', '{"seed":"s"}');
     sessions.set('learn-resume:1', '{"at":3}');
+    sessions.set('learn-rungs', '{"u1":{"recall":2}}');
     const w = await mountSuspended(Settings);
     const download = givenDownloadsCaught();
     await doSave(w);
     store.forgetLearning(['u1']);
     sessions.remove('review-left:1:recall');
     sessions.remove('learn-resume:1');
+    sessions.remove('learn-rungs');
     await doPick(w, 'import', new File([await download.blob!.text()], 'van-start.json'));
     expect(store.isLearned('u1')).toBe(true);
     expect(sessions.get('review-left:1:recall')).toBe('{"seed":"s"}');
     expect(sessions.get('learn-resume:1')).toBe('{"at":3}');
+    expect(sessions.get('learn-rungs')).toBe('{"u1":{"recall":2}}');
   });
 });
 

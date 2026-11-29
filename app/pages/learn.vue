@@ -16,6 +16,9 @@ import { isSlow, sessionLog } from '@/db/shows';
 const log = sessionLog(crypto.randomUUID());
 /** Each section keeps its own spot to continue from. */
 const resumeKey = (path: string) => `learn-resume:${path}`;
+/** Ladder rung per word and game that a miss was carried on, for whichever group asks it next. */
+const RUNGS_KEY = 'learn-rungs';
+type Rungs = Record<string, Partial<Record<string, number>>>;
 /** Section whose done screen showed when an update reloaded the page. */
 const DONE_KEY = 'learn-done';
 
@@ -74,6 +77,36 @@ const round = shallowRef(0);
 const finished = shallowRef(false);
 /** Misses the game ran out of cards to space: left unpassed, they open the next group. */
 const carried = shallowRef(new Set<string>());
+const rungs = shallowRef(readRungs());
+
+function readRungs(): Rungs {
+  try {
+    return JSON.parse(sessions.get(RUNGS_KEY) ?? '{}') as Rungs;
+  } catch {
+    return {};
+  }
+}
+
+/** Keeps the rung of a word in a game; `undefined` drops it. */
+function saveRung(id: string, game: string, rung: number | undefined) {
+  const { [id]: games, ...others } = rungs.value;
+  const { [game]: _, ...kept } = games ?? {};
+  const next = rung === undefined ? kept : { ...kept, [game]: rung };
+  rungs.value = Object.keys(next).length ? { ...others, [id]: next } : others;
+  try {
+    sessions.set(RUNGS_KEY, JSON.stringify(rungs.value));
+  } catch {}
+}
+
+function onCarried(id: string, game: Stage, rung: number) {
+  carried.value = new Set(carried.value).add(id);
+  saveRung(id, game, rung);
+}
+
+function onPassed(id: string, game: Stage) {
+  store.pass(id, game);
+  if (rungs.value[id]?.[game] !== undefined) saveRung(id, game, undefined);
+}
 /** Words not learned yet, in deck order, up to a group; a short group is topped up as set. */
 const group = computed(() => {
   void round.value;
@@ -300,6 +333,7 @@ function takeDone() {
       :resume-at="resumeAt"
       :pool="pool"
       :passed="store.passed.value"
+      :rungs="rungs"
       :introducing="stages[0] !== 'intro'"
       :announce="continued || (!resumeAt && stages[0] !== 'intro' && startAt === 0)"
       :known="known"
@@ -313,8 +347,8 @@ function takeDone() {
       :game-scores="store.scores.value"
       @show="log.show"
       @unshow="log.unshow"
-      @passed="store.pass"
-      @carried="id => (carried = new Set(carried).add(id))"
+      @passed="onPassed"
+      @carried="onCarried"
       @finished="onFinished"
     />
   </div>

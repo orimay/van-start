@@ -40,6 +40,8 @@ const props = defineProps<{
   resumeAt?: Position;
   /** Games each card already passed: it skips them. */
   passed?: Record<string, string[]>;
+  /** Ladder rung per card and game that a miss was carried on: the card opens on it. */
+  rungs?: Record<string, Partial<Record<string, number>>>;
   /** The first stage introduces the cards, so it keeps deck order like the intro. */
   introducing?: boolean;
   /** Opens on the page of the current game, a resumed one included. */
@@ -56,7 +58,7 @@ const emit = defineEmits<{
   /** The card is done with this game. */
   passed: [id: string, stage: Stage];
   /** A miss left waiting when the game ran out of cards: it stays unpassed, so the next group starts with it. */
-  carried: [id: string, stage: Stage];
+  carried: [id: string, stage: Stage, rung: number];
   stage: [index: number];
   /** The learner stepped back over this answer: forget it. */
   undo: [id: string, stage: Stage];
@@ -94,7 +96,7 @@ type SavedItem = Position['queue'][number];
 type SavedStep = { stage: number; size: number; answers: string[] } & ({ queue: SavedItem[]; reported: string[] } | { runs: Runs<SavedItem>; reportedRuns: Runs<string> });
 
 /** A card game's state mid-answer, so a reload shows it as it was. */
-export type CardState = { revealed?: 'self' | 'timeout'; picked?: string; options?: string[]; input?: string; verdict?: boolean; phase?: 'typing' | 'missed' | 'shown' | 'done' | 'fixing'; retried?: boolean; again?: boolean; mixed?: string[]; linked?: string[]; choices?: string[] };
+export type CardState = { revealed?: 'self' | 'timeout'; picked?: string; options?: string[]; input?: string; verdict?: boolean; phase?: 'typing' | 'missed' | 'shown' | 'done' | 'fixing'; retried?: boolean; again?: boolean; mixed?: string[]; linked?: string[]; choices?: string[]; right?: boolean };
 
 /** `round`: how many times the item was missed before; a later round waits for the earlier one to finish. */
 /** `skip`: passed before, so it goes by unasked yet keeps its place for Back. */
@@ -215,13 +217,16 @@ const rungShown = computed(() => {
   if (item.rung === undefined) return undefined;
   return rightNow.value ? Math.min(item.rung + 1, steps.value.length) : item.rung;
 });
-/** The card shows its right answer, not yet reported: that happens on moving on. */
+/** The card shows its right answer, or was answered right before Back returned to it. */
 const rightNow = computed(() => {
   const item = current.value;
   if (item?.kind !== 'card') return false;
-  const { verdict, picked, phase } = item.state ?? {};
-  return picked === item.card.answer || (verdict === true && phase === 'done');
+  const { verdict, picked, phase, right } = item.state ?? {};
+  if (verdict === false || (picked !== undefined && picked !== item.card.answer)) return false;
+  return right || picked === item.card.answer || (verdict === true && phase === 'done');
 });
+/** Review marks a card by its record before it is answered; learning (`gameScores`) only while it shows a right answer. */
+const knownShown = computed(() => rightNow.value || !props.gameScores);
 const cardColour = computed(() => {
   const item = current.value;
   if (item?.kind !== 'card') return undefined;
@@ -361,10 +366,16 @@ function startStage(index: number): void {
   const own = props.stages[index] === 'match' && due.length < 2 ? props.cards : due;
   const cards = props.stages[index] !== 'match' ? props.cards : shuffle(own, randomFor('stage', index));
   const isPassed = (card: StudyCard) => !due.includes(card);
-  const items: Item[] = props.stages[index] === 'match' ? matchChunks(cards).map(c => ({ kind: 'match', cards: c })) : cards.map((card): Item => ({ kind: 'card', card, ...(!props.ordered && isMissed(props.scores?.[card.id]) && { round: -1 }), ...(isPassed(card) && { skip: true }) }));
+  const items: Item[] = props.stages[index] === 'match' ? matchChunks(cards).map(c => ({ kind: 'match', cards: c })) : cards.map((card): Item => ({ kind: 'card', card, ...(!props.ordered && isMissed(props.scores?.[card.id]) && { round: -1 }), ...(isPassed(card) ? { skip: true } : carriedRung(card.id, props.stages[index]!)) }));
   queue.value = pickFront(items);
   stageSize.value = items.length;
   skipPassed();
+}
+
+/** The rung a carried miss stopped on, below the top of the ladder. */
+function carriedRung(id: string, game: string) {
+  const rung = props.rungs?.[id]?.[game];
+  return rung === undefined ? {} : { rung: Math.min(rung, steps.value.length - 1) };
 }
 
 /** Passed cards go by on their own, each a step Back can return to. */
@@ -432,7 +443,7 @@ function advance(missed: Item[]) {
   const pending = [...others, ...retry];
   const carried = stranded(pending);
   const rest = carried.length ? [] : pending;
-  for (const id of carried.flatMap(idsOf)) if (inGroupIds.has(id)) emit('carried', id, gameOf(id));
+  for (const item of carried) for (const id of idsOf(item)) if (inGroupIds.has(id)) emit('carried', id, gameOf(id), item.rung ?? 0);
   const left = new Set(pending.flatMap(idsOf));
   if (!skipped) steppingBack = false;
   for (const id of current.value && !skipped ? idsOf(current.value) : []) if (!left.has(id) && inGroupIds.has(id)) emit('passed', id, stage.value);
@@ -570,6 +581,7 @@ function onCard(card: StudyCard, ok: boolean, guessed = false, typingMs = 0, alo
   const item = current.value?.kind === 'card' && current.value.card.id === card.id ? current.value : { kind: 'card' as const, card };
   logShow(item, guessed ? 'guessed' : ok ? 'plus' : 'minus', typingMs);
   const sooner = Math.max(1, Math.floor(gapOf(0) / 2));
+  if (ok && !guessed && !slow && item === current.value) queue.value = [{ ...item, state: { ...item.state, right: true } }, ...queue.value.slice(1)];
   advance(ok && !slow ? [] : [{ kind: 'card', card }, ...along.map((c): Item => ({ kind: 'card', card: c, spacing: sooner }))]);
 }
 
@@ -623,7 +635,7 @@ function optionsFor(card: StudyCard): StudyCard[] {
         <div class="actions"><BackButton /></div>
       </template>
       <div v-else class="relative flex flex-1 flex-col">
-        <span v-if="cardColour && rungShown === undefined" class="absolute right-2 top-2 z-10 text-(--known)" :style="{ '--known': cardColour }" role="img" data-testid="known" aria-label="How well it is known" title="How well you know it in this game"><KnownIcon /></span>
+        <span v-if="cardColour && rungShown === undefined && knownShown" class="absolute right-2 top-2 z-10 text-(--known)" :style="{ '--known': cardColour }" role="img" data-testid="known" aria-label="How well it is known" title="How well you know it in this game"><KnownIcon /></span>
         <span v-else-if="rungShown !== undefined" class="absolute right-2 top-2 z-10 text-(--known)" :style="{ '--known': cardColour }" role="img" data-testid="shows-left" :aria-label="`${steps.length - rungShown} left`" :title="`${steps.length - rungShown} more right answers to go`"><ProgressPie :done="rungShown" :total="steps.length" /></span>
         <IntroGame v-if="game === 'intro'" :key="view" :card="current.card" @result="ok => current?.kind === 'card' && onCard(current.card, ok)" />
         <ChoiceGame v-else-if="game === 'choice'" :key="view" :card="current.card" :options="options" :state="current.state" @progress="onCardProgress" @result="(ok, guessed) => current?.kind === 'card' && onCard(current.card, ok, guessed)" />

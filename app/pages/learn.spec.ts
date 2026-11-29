@@ -82,6 +82,25 @@ describe('a hard word', () => {
     }
     expect(w.get('[data-testid="carried"]').text()).toBe('1 hard word moves to the next group');
   });
+
+  it('opens the next visit on its ring, not as a new word', async () => {
+    useStore().updateSettings({ games: ['recall'] });
+    const first = await doMount();
+    await introPrompts(first, 4);
+    await doClick(first, 'start-game');
+    let carried = '';
+    while (!first.find('[data-testid="done"]').exists()) {
+      const last = leftOf(first) === 1;
+      if (last) carried = promptOf(first);
+      await doClick(first, 'reveal');
+      await doClick(first, last ? 'forgot' : 'remembered');
+    }
+    first.unmount();
+    const w = await doMount();
+    await doContinue(w);
+    expect(promptOf(w)).toBe(carried);
+    ensureExists(w, 'shows-left');
+  });
 });
 
 describe('a group left halfway', () => {

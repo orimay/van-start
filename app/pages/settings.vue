@@ -21,8 +21,8 @@ function backupName() {
 
 
 
-/** Unfinished learn and review sessions. */
-const SESSION_KEYS = /^(learn-resume|review-left):/;
+/** Unfinished learn and review sessions, and the rungs carried misses stopped on. */
+const SESSION_KEYS = /^(learn-resume:|review-left:|learn-rungs$)/;
 
 async function saveBackup() {
   const unfinished = Object.fromEntries(sessions.keys().filter(k => SESSION_KEYS.test(k)).map(k => [k, sessions.get(k)!]));
