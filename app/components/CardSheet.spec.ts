@@ -44,8 +44,12 @@ const cards = [
   { id: 'zus', f: 'звук ү, как в нидерландском слове «сестра»', b: 'u', tr: 'ү', k: 'sound', xb: 'de zus, de bus', xm: 'de z[u]s, de b[u]s', xt: 'дэ з[ү]с, дэ б[ү]с', xf: 'Примеры: сестра, автобус.' },
   { id: 'ltr-u', f: 'буква «үү»', b: 'u', tr: 'үү', p: 'letter', xb: 'de bus, nu', xm: 'de b[u]s, n[u]', xf: 'Примеры: автобус, сейчас.' },
   { id: 'be', f: 'действие на кого-то', b: 'be-', tr: 'бэ', xb: 'begroeten', xf: 'приветствовать', xt: 'бэхру́тэн' },
+  { id: 'letten op', f: 'обращать внимание на', b: 'letten op', n: 'от: letten (обращать внимание) + op (на)' },
 ];
-deck.value = shallowRef({ id: 'root', name: 'root', cards, roots: [{ id: 'liezen', f: 'терять', b: 'liezen', tr: 'ли:зэн', k: 'root' as const }] }).value;
+deck.value = shallowRef({ id: 'root', name: 'root', cards, roots: [
+  { id: 'liezen', f: 'терять', b: 'liezen', tr: 'ли:зэн', k: 'root' as const },
+  { id: 'letten', f: 'обращать внимание', b: 'letten', tr: 'лэ́тэ(н)', k: 'root' as const, with: 'op' },
+] }).value;
 
 /** A browser history: back moves down an entry and tells the page, as the device's back button does. */
 const entries: unknown[] = [{}];
@@ -102,6 +106,12 @@ describe('a sheet on an old root', () => {
     const w = await doMount('verliezen');
     await findLinks(w)[1]!.trigger('click');
     expect(readSheet(w)).toEqual({ word: 'liezen', transcription: '[ли:зэн]', senses: ['терять'], example: [], status: 'Old word, not studied', derived: ['verliezen терять new'], related: [], mixedUp: [] });
+  });
+
+  it('says the word it is only said with', async () => {
+    const w = await doMount('letten op');
+    await findLinks(w)[0]!.trigger('click');
+    expect(readSheet(w)).toMatchObject({ word: 'letten', status: 'Said only with op, not studied', derived: ['letten op обращать внимание на new'] });
   });
 
   it('offers neither learning it again nor a mix-up', async () => {

@@ -29,6 +29,8 @@ export interface DeckCard {
   xm?: string;
   /** A card the learner can switch off (an example sentence or one of a rule-built series), a sound, or an old root notes link to. */
   k?: Kind | 'sound' | 'root';
+  /** A root never said alone: the word it always comes with, `op` for letten. */
+  with?: string;
   /** Part of speech; set by scripts/flag-kinds.py. */
   p?: Part;
   /** A word of several parts: the part of each `; ` group of its front, vroeg (рано; ранний). */

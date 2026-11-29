@@ -101,7 +101,7 @@ const { dragY, dragging, onDragStart } = useSheetDrag(body, () => sheet.close())
           <PlayButton class="btn-ghost px-2" aria-label="Play example" :sound="exampleKey(study)" @play="speakExample(study)" />
         </div>
         <div class="flex items-center gap-2">
-          <p class="flex-1 text-xs text-stone-500 dark:text-stone-400" data-testid="card-sheet-status" aria-live="polite">{{ root ? 'Old word, not studied' : isLearned(card.id) ? 'Learned' : 'Not learned yet' }}</p>
+          <p class="flex-1 text-xs text-stone-500 dark:text-stone-400" data-testid="card-sheet-status" aria-live="polite">{{ root ? (card.with ? `Said only with ${card.with}, not studied` : 'Old word, not studied') : isLearned(card.id) ? 'Learned' : 'Not learned yet' }}</p>
           <button v-if="!root && !choosing && (isLearned(card.id) || learnedFamily.length)" type="button" class="btn-ghost px-2 py-1 text-sm" data-testid="card-sheet-relearn" @click="onRelearn"><span aria-hidden="true">↺</span> Learn again</button>
         </div>
         <div v-if="choosing" role="group" aria-label="Learn again" class="flex flex-col gap-1 rounded-lg bg-stone-100 p-2 dark:bg-stone-800" data-testid="card-sheet-relearn-choices">
