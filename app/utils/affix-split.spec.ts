@@ -51,7 +51,7 @@ const NOT_SPLIT = [
   // Native words with no affix: -er, -end, -te, in-, on-, na- are part of the root (de moeder, de ochtend, de nacht)
   'ander', 'onder', 'de vriend', 'de natuur', 'wanneer', 'klein', 'de moeder', 'de winter', 'de moeite', 'de ochtend', 'de zomer',
   'de dochter', 'de vader', 'de zwager', 'de trein', 'de peper', 'de honger', 'de kleuter', 'de luier', 'de ooievaar', 'de peuter',
-  'zeker', 'zonder', 'de nacht', 'stoer', 'de suiker', 'het vlees', 'duizend', 'bruin', 'donker', 'zilver', 'oranje', 'de vijver',
+  'zeker', 'zonder', 'de nacht', 'stoer', 'de suiker', 'het vlees', 'duizend', 'bruin', 'donker', 'het zilver', 'oranje', 'de vijver',
   'de spijker', 'jammer', 'de komkommer', 'ongeveer', 'bitter', 'het plein', 'de koffer', 'het wonder', 'de rivier', 'de vlinder',
   'de zolder', 'de kelder', 'ieder', 'de vloer', 'de schouder', 'de vinger', 'de spier', 'de pleister', 'wakker', 'het cijfer',
   'het terrein', 'het ijzer', 'naaien', 'de ijver',

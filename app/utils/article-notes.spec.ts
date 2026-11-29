@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { articlesOf, explainsArticle as explains, noteLines } from './deck';
 
-interface Card { id: string; b: string; n?: string }
+interface Card { id: string; b: string; n?: string; p?: string }
 interface Node { cards?: Card[]; children?: Node[] }
 type Row = [string, string?, string?, string?, string?];
 const deck: Node = JSON.parse(readFileSync('public/deck.json', 'utf8'));
@@ -30,6 +30,27 @@ describe('a card with an article', () => {
       expect(withArticle.filter(c => DROPS_ARTICLE[lang]!.test(rows[c.id]?.[3] ?? '')).map(c => `${c.b}: ${rows[c.id]![3]}`)).toEqual([]);
     });
   }
+});
+
+/** Months, the short compass words, forms of address and a few set words go bare; every other noun names its article. */
+const BARE = new Set([
+  'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december',
+  'noord', 'zuid', 'mam', 'mama', 'papa', 'schat', 'meneer', 'mevrouw', 'leuks', 'heleboel', 'burgerzaken', 'personeelszaken', 'funda',
+]);
+/** A word mostly said of many at once, with how one of them is said. */
+const ONE_OF_MANY: Record<string, string> = { 'de bloesem': 'een bloesem' };
+
+describe('a common noun', () => {
+  it('writes its article', () => {
+    expect(cardsOf(deck).filter(c => c.p === 'noun' && /^[a-z]/.test(c.b) && !/^(de|het) /.test(c.b) && !BARE.has(c.b)).map(c => c.b)).toEqual([]);
+  });
+
+  it.each(['ru', 'en', 'es', 'pt', 'tr', 'ro'])('said of many names how one is said in %s', (lang) => {
+    const rows: Record<string, Row> = lang === 'ru' ? {} : JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
+    const silent = cardsOf(deck).filter(c => c.b in ONE_OF_MANY)
+      .filter(c => !((lang === 'ru' ? c.n : rows[c.id]?.[3]) ?? '').includes(ONE_OF_MANY[c.b]!)).map(c => c.b);
+    expect(silent).toEqual([]);
+  });
 });
 
 const VERB = /^een (\S+ )+(maken|nemen|bezoeken|boeken|plannen|kopen|verkopen|huren|verhuren|geven|stellen|voeren|schrijven|leggen|doen|vinden|leren|bestellen|opladen)$/;
