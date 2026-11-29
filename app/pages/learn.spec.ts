@@ -103,6 +103,50 @@ describe('a hard word', () => {
   });
 });
 
+describe('a carried word missed again', () => {
+  it('starts its ring over on the next visit', async () => {
+    useStore().updateSettings({ games: ['recall'] });
+    sessions.set('learn-rungs', JSON.stringify({ k0: { recall: 1 } }));
+    const first = await doMount();
+    await introPrompts(first, 4);
+    await doClick(first, 'start-game');
+    while (!first.find('[data-testid="shows-left"]').exists()) await doRecall(first);
+    const carried = promptOf(first);
+    const full = Number(first.get('[data-testid="shows-left"]').attributes('aria-label')!.split(' ')[0]) + 1;
+    await doClick(first, 'reveal');
+    await doClick(first, 'forgot');
+    first.unmount();
+    const w = await doMount();
+    await doClick(w, 'start-over');
+    await doClick(w, 'confirm-start-over');
+    while (!w.find('[data-testid="start-game"]').exists()) await doClick(w, 'next');
+    await doClick(w, 'start-game');
+    while (promptOf(w) !== carried) await doRecall(w);
+    expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${full} left`);
+  });
+  it('keeps its ring when Back takes the miss back', async () => {
+    useStore().updateSettings({ games: ['recall'] });
+    sessions.set('learn-rungs', JSON.stringify({ k0: { recall: 1 } }));
+    const first = await doMount();
+    await introPrompts(first, 4);
+    await doClick(first, 'start-game');
+    while (!first.find('[data-testid="shows-left"]').exists()) await doRecall(first);
+    const carried = promptOf(first);
+    const ring = first.get('[data-testid="shows-left"]').attributes('aria-label');
+    await doClick(first, 'reveal');
+    await doClick(first, 'forgot');
+    await doClick(first, 'previous');
+    first.unmount();
+    const w = await doMount();
+    await doClick(w, 'start-over');
+    await doClick(w, 'confirm-start-over');
+    while (!w.find('[data-testid="start-game"]').exists()) await doClick(w, 'next');
+    await doClick(w, 'start-game');
+    while (promptOf(w) !== carried) await doRecall(w);
+    expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(ring);
+  });
+});
+
 describe('a group left halfway', () => {
   it('can be continued at the card it was left on', async () => {
     await doLeaveAfter(2);

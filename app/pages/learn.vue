@@ -98,6 +98,9 @@ function saveRung(id: string, game: string, rung: number | undefined) {
   } catch {}
 }
 
+/** Rungs a miss dropped to the bottom, by `id:game`, for Back to put back. */
+const dropped = new Map<string, number>();
+
 function onCarried(id: string, game: Stage, rung: number) {
   carried.value = new Set(carried.value).add(id);
   saveRung(id, game, rung);
@@ -223,12 +226,22 @@ function onAnswer(id: string, s: Stage, ok: boolean) {
   answered = true;
   scoring.answer(id, s, ok);
   if (s === 'type' && !ok) typeMistakes.add(id);
+  const rung = rungs.value[id]?.[s];
+  if (!ok && rung) {
+    dropped.set(`${id}:${s}`, rung);
+    saveRung(id, s, 0);
+  }
   writeResume();
 }
 
 function onUndo(id: string, s: Stage) {
   scoring.undo(id, s);
   if (s === 'type') typeMistakes.delete(id);
+  const rung = dropped.get(`${id}:${s}`);
+  if (rung !== undefined) {
+    dropped.delete(`${id}:${s}`);
+    saveRung(id, s, rung);
+  }
   writeResume();
 }
 

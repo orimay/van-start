@@ -1664,6 +1664,26 @@ describe('a missed card', () => {
     expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${needed - 1} left`);
   });
 
+  it('starts its ring over when missed again', async () => {
+    const w = await doMount({ cards: cards(20), stages: ['recall'], retryGap: 20 });
+    const missed = promptOf(w);
+    await doRecall(w, false);
+    await answerUntil(w, missed);
+    await doRecall(w, true);
+    await answerUntil(w, missed);
+    await doRecall(w, false);
+    await answerUntil(w, missed);
+    expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${ladder(20).length} left`);
+  });
+
+  it('starts a carried ring over when missed', async () => {
+    const w = await doMount({ cards: cards(20), stages: ['recall'], retryGap: 20, rungs: { c0: { recall: 2 } }, ordered: true });
+    const missed = promptOf(w);
+    await doRecall(w, false);
+    await answerUntil(w, missed);
+    expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${ladder(20).length} left`);
+  });
+
   it('counts a right pick at once', async () => {
     vi.useFakeTimers();
     const w = await doMount({ cards: cards(20), stages: ['choice'], retryGap: 20 });
