@@ -34,7 +34,7 @@ const DERIVED: Array<[string, string]> = [
   ['smaken', 'de smaak'], ['de groei', 'groeien'], ['de band', 'binden'], ['de uitleg', 'uitleggen'], ['ademen', 'de adem'],
   ['de uitgaven', 'uitgeven'], ['het drinken', 'drinken'], ['het eten', 'eten'], ['het leven', 'leven'], ['het geld', 'gelden'],
   ['vluchten', 'de vlucht'], ['de ander', 'ander'], ['fout', 'de fout'], ['het vet', 'vet'], ['de mobiel', 'mobiel'],
-  ['de jongen', 'jong'], ['de jarige', 'jarig'], ['succes', 'het succes'], ['Engelse', 'Engels'], ['dag', 'de dag'],
+  ['de jongen', 'jong'], ['de jarige', 'jarig'], ['succes', 'het succes'], ['de Engelse', 'het Engels'], ['dag', 'de dag'],
   ['weg', 'de weg'], ['de keuken', 'koken'], ['de vlucht', 'vliegen'], ['allebei', 'alle'], ['allebei', 'beide'],
 ];
 // Peers of one root, neither made from the other

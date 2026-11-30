@@ -57,7 +57,7 @@ KEEP = {
     'per mail', 'in gedachten', 'op dit moment', 'per dag', 'per uur', 'per jaar', 'per maand', 'van dichtbij', 'op naam',
     'in principe', 'voor het laatst', 'tot uw dienst', 'door elkaar', 'naar buiten', 'naar binnen', 'op loopafstand',
     'tot slot', 'van wie is die', 'per direct', 'bij mij', 'tot snel', 'op een kier', 'op slot', 'met plezier',
-    'met veel plezier', 'over zijn', 'aan de hand zijn', 'van elkaar', 'in die tijd', 'op weg', 'op reis', 'tot ziens',
+    'met veel plezier', 'over zijn', 'aan de hand zijn', 'van elkaar', 'in die tijd', 'op weg', 'op reis', 'tot ziens', 'tot de volgende keer',
     'bij zich', 'op de begane grond', 'aan boord', 'om ... te', 'in de file staan', 'met pensioen gaan', 'in conditie blijven',
     'in beweging blijven', 'in contact brengen', 'op bezoek gaan', 'uit eten gaan', 'op reis gaan', 'op vakantie gaan',
     'naar bed gaan', 'naar bed brengen', 'aan sport doen', 'tot het over is', 'bij jou thuis', 'bij mij thuis', 'naar jou toe',
@@ -247,8 +247,9 @@ VERB_FORM_SUBJECT = set('ik jij je u hij zij ze wij we jullie het er daar men'.s
 # Words a rule types wrongly: a short gloss that looks like another part, or a word with no tell.
 PART = {
     'u': 'pronoun', 'een': 'pronoun', 'de': 'pronoun', 'het': 'pronoun', 'is': 'verb', 'zullen': 'verb', 'klaarligt': 'verb', 'aangeboden': 'verb',
-    'zuid': 'noun', 'noord': 'noun', 'mam': 'noun', 'mama': 'noun', 'papa': 'noun', 'schat': 'noun', 'goud': 'noun', 'zilver': 'noun', 'audio': 'noun', 'mevrouw': 'noun', 'meneer': 'noun', 'leuks': 'noun',
-    'burgerzaken': 'noun', 'personeelszaken': 'noun', 'funda': 'noun', 'heleboel': 'noun', 'Berlijn': 'noun', 'waterpolo': 'noun',
+    'zuid': 'adjective', 'noord': 'adjective', 'leuks': 'adjective',
+    'mam': 'form of address', 'mama': 'form of address', 'papa': 'form of address', 'schat': 'form of address', 'mevrouw': 'form of address', 'meneer': 'form of address',
+    'burgerzaken': 'proper noun', 'personeelszaken': 'proper noun', 'funda': 'proper noun', 'Berlijn': 'proper noun',
     'kletsnat': 'adjective', 'kletsnatte': 'adjective', 'ongetrouwd': 'adjective', 'autovrij': 'adjective', 'bang': 'adjective', 'overleden': 'adjective', 'gepast': 'adjective', 'geopend': 'adjective', 'benieuwd': 'adjective', 'fit': 'adjective',
     'vrijstaand': 'adjective', 'vrijstaande': 'adjective', 'stampvol': 'adjective', 'stampvolle': 'adjective', 'levensgevaarlijk': 'adjective', 'levensgevaarlijke': 'adjective', 'doodmoe': 'adjective',
     'verkrijgbaar': 'adjective', 'wakker': 'adjective', 'verkeerd': 'adjective', 'verkeerde': 'adjective', 'hele': 'adjective', 'grotere': 'adjective', 'inbegrepen': 'adjective', 'smakelijk': 'adjective',
@@ -261,7 +262,7 @@ NOT_VERB_SENSE = {'прочь'}
 # Senses a gloss cannot tell apart: a Russian noun or a short past tense; None where every sense is one part.
 SENSES = {
     'er': None, 'lichter': None, 'dunner': None, 'eerder': None, 'uiterlijk': None, 'uitgesproken': None, 'waard': None,
-    'plastic': ['adjective', 'noun'], 'vuil': ['adjective', 'noun'], 'enkele': ['adjective', 'pronoun'],
+    'enkele': ['adjective', 'pronoun'],
     'gestorven': ['adjective', 'verb'], 'verdwenen': ['adjective', 'verb'], 'stukgegaan': ['adjective', 'verb'],
     'langer': ['adverb', 'adjective', 'adjective'], 'harder': ['adverb', 'adverb', 'adjective'], 'prima': ['adverb', 'adjective', 'interjection'],
 }
@@ -285,8 +286,8 @@ def sense_part(gloss, fallback):
 
 
 def is_sound(c):
-    """A sound like ui, its ru front `өй (как в «дом»)`: it has no clip of its own, so it sits out the games played by ear."""
-    return bool(re.search(r'\(как в «', c['f']))
+    """A sound like ui, its ru front `звук өй, как в … «дом»`: it has no clip of its own, so it sits out the games played by ear."""
+    return bool(re.search(r'^звук |\(как в «', c['f']))
 
 
 def part_of(c, adjectives=frozenset()):
@@ -294,7 +295,7 @@ def part_of(c, adjectives=frozenset()):
     b, f = c['b'], c['f']
     if c.get('k') == 'sentence' or b.startswith('-') or b.endswith('-'):
         return None
-    if re.search(r'\((буква|как в «)', f):
+    if re.search(r'^(буква|звук) |\((буква|как в «)', f):
         return 'letter'
     if b in PART:
         return PART[b]
@@ -309,16 +310,16 @@ def part_of(c, adjectives=frozenset()):
         return 'numeral'
     if len(words) > 1:
         if b[0].isupper() and not b.endswith('?'):
-            return 'noun'
+            return 'proper noun'
         if '!' in g0 and IMPERATIVE.match(head_of(g0)) and words[0] not in VERB_FORM_SUBJECT:
             return 'verb' if one_verb(words) else 'phrase'
         if words[0] in VERB_FORM_SUBJECT:
             return 'verb' if len(words) == 2 or (len(words) == 3 and (words[2] in PARTICLES or (words[1] in AUXILIARY and PARTICIPLE.match(words[2])) or any(PAST.match(w) for w in re.findall(r'[а-яё]+', f)))) else 'phrase'
         return 'phrase'
     if MONTH.match(words[0]):
-        return 'noun'
+        return 'proper noun'
     if b[0].isupper():
-        return 'adjective' if ADJ_RU.search(head_of(g0)) and len(re.sub(r'\([^)]*\)', '', g0).split()) == 1 else 'noun'
+        return 'adjective' if ADJ_RU.search(head_of(g0)) and len(re.sub(r'\([^)]*\)', '', g0).split()) == 1 else 'proper noun'
     if '!' in g0 and IMPERATIVE.match(head_of(g0)):
         return 'verb'
     for part, listed in (('interjection', INTERJ), ('pronoun', WORD_PRON), ('conjunction', WORD_CONJ), ('preposition', WORD_PREP)):

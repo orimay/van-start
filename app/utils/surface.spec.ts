@@ -30,6 +30,12 @@ describe('a kind tint', () => {
   });
 });
 
+describe.each(['proper noun', 'form of address'] as const)('a %s', (part) => {
+  it('wears the noun tint and sense colour', () => {
+    expect([surfaceOf({ part } as StudyCard), senseColourOf(part)]).toEqual([surfaceOf({ part: 'noun' } as StudyCard), senseColourOf('noun')]);
+  });
+});
+
 describe('a card', () => {
   const plain = surfaceOf(toStudyCard({ id: 'hallo', f: 'привет', b: 'hallo' }));
   const surfaces = {

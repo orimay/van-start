@@ -5,6 +5,9 @@ type Kind = NonNullable<StudyCard['part']>;
 const PLAIN = 'border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-900';
 // One lightness and chroma for every kind, only the hue tells them apart, ~21° apart across 70-320 (red reads as a mistake); a dark card shows its hue mostly in the border.
 // Adverb and adjective, the commonest pair on one word (vroeg: рано; ранний), sit at the two ends.
+// A name and a form of address are nouns said bare: the noun's colours, their own label.
+const NOUN_TINT = 'border-[oklch(0.78_0.1_237)] bg-[oklch(0.986_0.024_237)] dark:border-[oklch(0.6_0.1_237)] dark:bg-[oklch(0.25_0.035_237)]';
+const NOUN_SENSE = 'text-[oklch(0.5_0.14_237)] dark:text-[oklch(0.78_0.12_237)]';
 const TINT: Record<Kind, string> = {
   interjection: 'border-[oklch(0.78_0.1_70)] bg-[oklch(0.986_0.024_70)] dark:border-[oklch(0.6_0.1_70)] dark:bg-[oklch(0.25_0.035_70)]',
   verb: 'border-[oklch(0.78_0.1_91)] bg-[oklch(0.986_0.024_91)] dark:border-[oklch(0.6_0.1_91)] dark:bg-[oklch(0.25_0.035_91)]',
@@ -14,7 +17,9 @@ const TINT: Record<Kind, string> = {
   conjunction: 'border-[oklch(0.78_0.1_174)] bg-[oklch(0.986_0.024_174)] dark:border-[oklch(0.6_0.1_174)] dark:bg-[oklch(0.25_0.035_174)]',
   sentence: 'border-[oklch(0.78_0.1_195)] bg-[oklch(0.986_0.024_195)] dark:border-[oklch(0.6_0.1_195)] dark:bg-[oklch(0.25_0.035_195)]',
   preposition: 'border-[oklch(0.78_0.1_216)] bg-[oklch(0.986_0.024_216)] dark:border-[oklch(0.6_0.1_216)] dark:bg-[oklch(0.25_0.035_216)]',
-  noun: 'border-[oklch(0.78_0.1_237)] bg-[oklch(0.986_0.024_237)] dark:border-[oklch(0.6_0.1_237)] dark:bg-[oklch(0.25_0.035_237)]',
+  noun: NOUN_TINT,
+  'proper noun': NOUN_TINT,
+  'form of address': NOUN_TINT,
   phrase: 'border-[oklch(0.78_0.1_258)] bg-[oklch(0.986_0.024_258)] dark:border-[oklch(0.6_0.1_258)] dark:bg-[oklch(0.25_0.035_258)]',
   pronoun: 'border-[oklch(0.78_0.1_278)] bg-[oklch(0.986_0.024_278)] dark:border-[oklch(0.6_0.1_278)] dark:bg-[oklch(0.25_0.035_278)]',
   affix: 'border-[oklch(0.78_0.1_299)] bg-[oklch(0.986_0.024_299)] dark:border-[oklch(0.6_0.1_299)] dark:bg-[oklch(0.25_0.035_299)]',
@@ -30,7 +35,9 @@ const SENSE: Record<Kind, string> = {
   conjunction: 'text-[oklch(0.5_0.14_174)] dark:text-[oklch(0.78_0.12_174)]',
   sentence: 'text-[oklch(0.5_0.14_195)] dark:text-[oklch(0.78_0.12_195)]',
   preposition: 'text-[oklch(0.5_0.14_216)] dark:text-[oklch(0.78_0.12_216)]',
-  noun: 'text-[oklch(0.5_0.14_237)] dark:text-[oklch(0.78_0.12_237)]',
+  noun: NOUN_SENSE,
+  'proper noun': NOUN_SENSE,
+  'form of address': NOUN_SENSE,
   phrase: 'text-[oklch(0.5_0.14_258)] dark:text-[oklch(0.78_0.12_258)]',
   pronoun: 'text-[oklch(0.5_0.14_278)] dark:text-[oklch(0.78_0.12_278)]',
   affix: 'text-[oklch(0.5_0.14_299)] dark:text-[oklch(0.78_0.12_299)]',

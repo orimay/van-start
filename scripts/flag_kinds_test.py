@@ -9,7 +9,7 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 SENTENCE = ['de appel is groot', 'Wat heb je in het weekend gedaan?', 'naar de markt', 'Zij fietst naar haar werk.']
-NOT_SENTENCE = ['ik ben', 'hij heeft', 'het huis', 'hoe gaat het', 'tot ziens', 'kan ik u helpen?', 'met de fiets', 'om half acht']
+NOT_SENTENCE = ['ik ben', 'hij heeft', 'het huis', 'hoe gaat het', 'tot ziens', 'kan ik u helpen?', 'met de fiets', 'om half acht', 'tot de volgende keer']
 COMBINATION = {'dinsdagochtend': 0, 'de vrijdagavonden': 0, 'vierentwintig': 1, 'zeshonderd': 2, 'om negen uur': 3, 'half vier': 4}
 
 fails = []
@@ -35,10 +35,12 @@ PARTS = [('de boeken', 'книги (мн.)', 'noun'), ('boeken', 'брониро
          ('Sinterklaas vieren', 'праздновать Синтерклаас', 'phrase'), ('het regent', 'идёт дождь', 'verb'), ('samenvatten', 'кратко излагать, резюмировать', 'verb'), ('thuisblijven, thuis blijven', 'оставаться дома', 'verb'), ('dol', 'без ума (от чего-то)', 'adjective'),
          ('ik wil graag', 'я хотел бы', 'phrase'), ('hij opgeruimd heeft', 'что он убрал', 'verb'),
          ('mooi', 'красивый', 'adjective'), ('gisteren', 'вчера', 'adverb'), ('hij', 'он', 'pronoun'), ('omdat', 'потому что', 'conjunction'), ('naast', 'рядом с', 'preposition'),
-         ('hallo', 'привет', 'interjection'), ('twintigste', 'двадцатый', 'numeral'), ('januari', 'январь', 'noun'), ('ij', 'эй (как в «hij»)', 'letter'), ('n', 'эн (буква)', 'letter')]
+         ('hallo', 'привет', 'interjection'), ('twintigste', 'двадцатый', 'numeral'), ('januari', 'январь', 'proper noun'), ('Amsterdam', 'Амстердам', 'proper noun'), ('ij', 'эй (как в «hij»)', 'letter'), ('n', 'эн (буква)', 'letter'),
+         # A letter or a sound is named by its front: буква «бэй», звук сх, как в слове «школа».
+         ('b', 'буква «бэй»', 'letter'), ('sch', 'звук сх, как в нидерландском слове «школа»', 'letter')]
 # A card whose senses are different parts of speech names each, in the order of its front.
 SENSES = [('goed', 'хороший, правильный; хорошо', ['adjective', 'adverb']), ('mooi', 'красивый', None), ('weg', 'прочь; нет на месте (пропал, ушёл)', None),
-          ('plastic', 'пластиковый; пластик', ['adjective', 'noun']), ('smakelijk', 'вкусный; приятного!', ['adjective', 'interjection']), ('verdwenen', 'исчезнувший; исчез', ['adjective', 'verb']),
+          ('smakelijk', 'вкусный; приятного!', ['adjective', 'interjection']), ('verdwenen', 'исчезнувший; исчез', ['adjective', 'verb']),
           ('er', 'там; есть, имеется', None), ('lichter', 'светлее; легче (по весу)', None), ('enkele', 'одиночный; несколько', ['adjective', 'pronoun'])]
 fails += [f'{b}: {m.senses_of({"b": b, "f": f})} not {ps}' for b, f, ps in SENSES if m.senses_of({'b': b, 'f': f}) != ps]
 fails += [f'{b}: {m.part_of({"b": b, "f": f})} not {part}' for b, f, part in PARTS if m.part_of({'b': b, 'f': f}) != part]

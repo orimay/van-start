@@ -32,26 +32,38 @@ describe('a card with an article', () => {
   }
 });
 
-/** Months, the short compass words, forms of address and a few set words go bare; every other noun names its article. */
-const BARE = new Set([
-  'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december',
-  'noord', 'zuid', 'mam', 'mama', 'papa', 'schat', 'meneer', 'mevrouw', 'leuks', 'heleboel', 'burgerzaken', 'personeelszaken', 'funda',
-]);
-/** A form of address that is a noun too, with the noun as it is said with its article and plural. */
-const ADDRESS_NOUN: Record<string, string[]> = { schat: ['de schat', 'de schatten'] };
+/** A form of address, said alone when calling someone, with the noun it is as said with its article (and plural). */
+const ADDRESS_NOUN: Record<string, string[]> = {
+  mam: ['de mama'], mama: ['de mama'], papa: ['de papa'], meneer: ['de meneer'], mevrouw: ['de mevrouw'], schat: ['de schat', 'de schatten'],
+};
 /** A word mostly said of many at once, with how one of them is said. */
 const ONE_OF_MANY: Record<string, string> = { 'de bloesem': 'een bloesem' };
 
-describe('a common noun', () => {
-  it('writes its article', () => {
-    expect(cardsOf(deck).filter(c => c.p === 'noun' && /^[a-z]/.test(c.b) && !/^(de|het) /.test(c.b) && !BARE.has(c.b)).map(c => c.b)).toEqual([]);
+describe('a form of address', () => {
+  it('is its own part of speech', () => {
+    expect(cardsOf(deck).filter(c => c.b in ADDRESS_NOUN).map(c => `${c.b}: ${c.p}`).sort()).toEqual(Object.keys(ADDRESS_NOUN).sort().map(b => `${b}: form of address`));
   });
 
-  it.each(['ru', 'en', 'es', 'pt', 'tr', 'ro'])('said bare in address names its article and plural as a noun in %s', (lang) => {
+  it.each(['ru', 'en', 'es', 'pt', 'tr', 'ro'])('names the noun with its article in %s', (lang) => {
     const rows: Record<string, Row> = lang === 'ru' ? {} : JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
     const silent = cardsOf(deck).filter(c => c.b in ADDRESS_NOUN)
       .filter(c => !ADDRESS_NOUN[c.b]!.every(form => ((lang === 'ru' ? c.n : rows[c.id]?.[3]) ?? '').includes(form))).map(c => c.b);
     expect(silent).toEqual([]);
+  });
+});
+
+describe('a common noun', () => {
+  it('writes its article', () => {
+    expect(cardsOf(deck).filter(c => c.p === 'noun' && !/^(de|het) /.test(c.b)).map(c => c.b)).toEqual([]);
+  });
+
+  it('is a card of its own, never a sense of a bare word', () => {
+    expect(cardsOf(deck).filter(c => c.ps?.includes('noun') && !/^(de|het) /.test(c.b)).map(c => c.b)).toEqual([]);
+  });
+
+  it('names a language with het', () => {
+    const LANGUAGE = /^[а-яё]+ий (\(язык\)|язык)$/;
+    expect(cardsOf(deck).filter(c => c.f.split('; ').some(s => LANGUAGE.test(s)) && !c.b.startsWith('het ')).map(c => c.b)).toEqual([]);
   });
 
   it.each(['ru', 'en', 'es', 'pt', 'tr', 'ro'])('said of many names how one is said in %s', (lang) => {

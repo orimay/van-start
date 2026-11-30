@@ -37,7 +37,7 @@ export interface DeckCard {
   ps?: Part[];
 }
 
-export type Part = 'noun' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'numeral' | 'preposition' | 'conjunction' | 'interjection' | 'phrase' | 'letter';
+export type Part = 'noun' | 'proper noun' | 'form of address' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'numeral' | 'preposition' | 'conjunction' | 'interjection' | 'phrase' | 'letter';
 
 export interface DeckNode {
   id: string;
