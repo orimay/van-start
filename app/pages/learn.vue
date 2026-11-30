@@ -64,9 +64,9 @@ const reachable = new Map(cardsOf(root).map(c => [c.id, c]));
 const mixedUp = new Set(Object.keys(store.confusions.value));
 
 let saved = readResume();
-/** Words of the section started anywhere when the visit began; ones started during it must not bring the offer up. */
-const startedBefore = sectionCards.filter(c => isStarted(c.id));
-/** Continue or start over was chosen for this group. */
+/** Something to continue: a saved spot here, or words of the section that passed games on anywhere when the visit began. */
+const started = saved !== undefined || sectionCards.some(c => isStarted(c.id));
+/** The learner went past the games ahead into the group. */
 const decided = shallowRef(false);
 const resumeIds = shallowRef<string[]>();
 const startAt = shallowRef(0);
@@ -121,8 +121,8 @@ const group = computed(() => {
     : withConfusions(groupOf(sectionCards, through, size, settings.value.topUp === 'next' ? followingCards : undefined), [...reachable.values()].filter(c => !through[c.id]), store.confusions.value, size);
   return cards.map(c => toStudyCard(c));
 });
-/** The section holds words started anywhere: a saved spot here, or games on passed in any section. */
-const offerResume = computed(() => !decided.value && (saved !== undefined || startedBefore.length > 0));
+/** Each visit opens on the games ahead of its group. */
+const previewing = computed(() => !decided.value && group.value.length > 0);
 let typeMistakes = new Set<string>();
 let stage = 0;
 /** Nothing to come back to until a card is answered. */
@@ -159,11 +159,12 @@ function clearResume() {
   } catch {}
 }
 
-/** The learner chose to continue, so the session opens on its game's page. */
+/** The learner continued, so the session opens on its game's page. */
 const continued = shallowRef(false);
 
 /** Continuing picks up the saved spot, misses and all, when it holds the very group built now; else builds it afresh from what each word passed. */
 function resume() {
+  continued.value = started;
   const fresh = group.value.map(c => c.id);
   if (saved?.at && saved.ids.length === fresh.length && saved.ids.every((id, i) => id === fresh[i])) return restore();
   decided.value = true;
@@ -180,34 +181,12 @@ function restore() {
   answered = true;
 }
 
-/** Started words of the section and the saved group, by the game on they passed. */
-const startedWords = computed(() => [...new Set([...startedBefore.map(c => c.id), ...(saved?.ids ?? [])])].filter(id => !isDone(id)));
-/** Words per game they passed, in game order, shown before they are dropped. */
-const passedGames = computed(() =>
-  stages.map(s => ({ title: GAME_TITLES[s], count: startedWords.value.filter(id => hasPassed(store.passed.value[id], s, store.scores.value[id])).length })).filter(g => g.count),
-);
-/** Every game on, with how many words of the group to continue passed it. */
 /** Each game's passed words, lined up the same way in every game, drawn as a few runs however large the group. */
 const groupProgress = computed(() => {
   const passes = group.value.map(c => stages.map(s => hasPassed(store.passed.value[c.id], s, store.scores.value[c.id]) || !store.playedIn(c.id, s)));
   const runs = passRuns(passes, stages.length);
   return stages.map((s, g) => ({ title: GAME_TITLES[s], passed: passes.filter(p => p[g]).length, of: group.value.length, runs: runs[g]! }));
 });
-const confirmingStartOver = shallowRef(false);
-
-function askStartOver() {
-  if (passedGames.value.length) confirmingStartOver.value = true;
-  else startOver();
-}
-
-function startOver() {
-  confirmingStartOver.value = false;
-  store.forgetPassed(startedWords.value);
-  passedAtStart = { ...store.passed.value };
-  clearResume();
-  decided.value = true;
-}
-
 /** Recall and typing answers of this group feed each card's score. */
 let scoring = sessionScore((id, game) => store.scores.value[id]?.[game], store.saveScore);
 
@@ -270,14 +249,14 @@ saveBeforeUpdate(() => {
   try {
     if (finished.value) return sessionStorage.setItem(DONE_KEY, pathKey);
   } catch {}
-  if (offerResume.value) return;
+  if (previewing.value) return;
   answered = true;
   writeResume();
 });
 
 // An update's reload must go unnoticed.
 if (takeUpdateReload(location.pathname + location.search)) {
-  if (takeDone()) finished.value = true;
+  if (takeDone()) finished.value = decided.value = true;
   else if (saved) restore();
 }
 
@@ -298,22 +277,9 @@ function takeDone() {
       <UpLink to="/" class="text-xl leading-none text-stone-500 dark:text-stone-400" data-testid="back">‹</UpLink>
       <h1 class="flex-1 truncate font-semibold">{{ node.name }}</h1>
     </header>
-    <div v-if="confirmingStartOver" class="flex flex-1 flex-col gap-4">
+    <div v-if="previewing" class="flex flex-1 flex-col gap-4">
       <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <p class="text-xl font-semibold">Drop this progress?</p>
-        <ul class="text-stone-500 dark:text-stone-400">
-          <li v-for="g in passedGames" :key="g.title" data-testid="passed-games">{{ g.title }}: {{ g.count }} {{ g.count === 1 ? 'word' : 'words' }}</li>
-        </ul>
-        <p>These games will start over for these words.</p>
-      </div>
-      <div class="flex flex-col gap-3">
-        <button class="btn-ghost" data-testid="confirm-start-over" @click="startOver">Drop and start over</button>
-        <button class="btn-primary" data-testid="keep-progress" @click="confirmingStartOver = false">Keep progress</button>
-      </div>
-    </div>
-    <div v-else-if="offerResume" class="flex flex-1 flex-col gap-4">
-      <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <p class="text-xl font-semibold">Continue where you left off?</p>
+        <h2 class="text-xl font-semibold" data-testid="preview-title">{{ started ? 'Where you left off' : 'Games ahead' }}</h2>
         <ul class="flex w-full max-w-xs flex-col gap-2 text-sm text-stone-500 dark:text-stone-400">
           <li v-for="g in groupProgress" :key="g.title" class="flex flex-col gap-1" data-testid="resume-progress">
             <span class="flex justify-between"><span data-testid="resume-game">{{ g.title }}</span><span class="tabular-nums">{{ g.passed }}/{{ g.of }}</span></span>
@@ -324,8 +290,7 @@ function takeDone() {
         </ul>
       </div>
       <div class="flex flex-col gap-3">
-        <button class="btn-ghost" data-testid="start-over" @click="askStartOver">Start over</button>
-        <button class="btn-primary" data-testid="resume" @click="continued = true; resume()">Continue</button>
+        <button class="btn-primary" data-testid="resume" @click="resume">{{ started ? 'Continue' : 'Start' }}</button>
       </div>
     </div>
     <div v-else-if="finished || !group.length" class="flex flex-1 flex-col gap-4">

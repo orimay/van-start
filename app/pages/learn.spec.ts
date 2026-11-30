@@ -24,10 +24,14 @@ beforeEach(async () => {
   store.updateSettings({ groupSize: 5, games: ['match', 'choice', 'recallNative', 'recall', 'type'], topUp: undefined });
 });
 
-describe('a section', () => {
-  it('starts at its first card with no offer to continue', async () => {
+describe('a section not started', () => {
+  it('opens on its games ahead with Start', async () => {
     const w = await doMount();
-    expect(w.find('[data-testid="resume"]').exists()).toBe(false);
+    expect(w.find('[data-testid="prompt"]').exists()).toBe(false);
+    expect(w.get('[data-testid="preview-title"]').text()).toBe('Games ahead');
+    expect(readProgress(w).map(g => g.passed)).toEqual(['0', '0', '0', '0', '0', '0']);
+    expect(w.get('[data-testid="resume"]').text()).toBe('Start');
+    await doClick(w, 'resume');
     expect(promptOf(w)).toBe('p0');
   });
 });
@@ -41,7 +45,7 @@ describe('the intro of a group with sections', () => {
         { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1' }] },
       ],
     };
-    const w = await doMount();
+    const w = await doOpen();
     const seen = [];
     for (let i = 0; i < 4; i++) {
       seen.push(promptOf(w));
@@ -64,7 +68,7 @@ describe('a word mixed up with another', () => {
       ],
     };
     store.confuse('a1', 'b1');
-    const w = await doMount('0');
+    const w = await doOpen('0');
     expect(await introPrompts(w, 3)).toEqual(['a1', 'b1', 'a2']);
   });
 });
@@ -72,7 +76,7 @@ describe('a word mixed up with another', () => {
 describe('a hard word', () => {
   it('missed on the last card moves to the next group, as the summary says', async () => {
     useStore().updateSettings({ games: ['recall'] });
-    const w = await doMount();
+    const w = await doOpen();
     await introPrompts(w, 4);
     await doClick(w, 'start-game');
     while (!w.find('[data-testid="done"]').exists()) {
@@ -85,7 +89,7 @@ describe('a hard word', () => {
 
   it('opens the next visit on its ring, not as a new word', async () => {
     useStore().updateSettings({ games: ['recall'] });
-    const first = await doMount();
+    const first = await doOpen();
     await introPrompts(first, 4);
     await doClick(first, 'start-game');
     let carried = '';
@@ -107,7 +111,7 @@ describe('a carried word missed again', () => {
   it('starts its ring over on the next visit', async () => {
     useStore().updateSettings({ games: ['recall'] });
     sessions.set('learn-rungs', JSON.stringify({ k0: { recall: 1 } }));
-    const first = await doMount();
+    const first = await doOpen();
     await introPrompts(first, 4);
     await doClick(first, 'start-game');
     while (!first.find('[data-testid="shows-left"]').exists()) await doRecall(first);
@@ -116,18 +120,17 @@ describe('a carried word missed again', () => {
     await doClick(first, 'reveal');
     await doClick(first, 'forgot');
     first.unmount();
+    // A group built afresh asks the word from its stored rung.
+    sessions.remove('learn-resume:all');
     const w = await doMount();
-    await doClick(w, 'start-over');
-    await doClick(w, 'confirm-start-over');
-    while (!w.find('[data-testid="start-game"]').exists()) await doClick(w, 'next');
-    await doClick(w, 'start-game');
+    await doContinue(w);
     while (promptOf(w) !== carried) await doRecall(w);
     expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(`${full} left`);
   });
   it('keeps its ring when Back takes the miss back', async () => {
     useStore().updateSettings({ games: ['recall'] });
     sessions.set('learn-rungs', JSON.stringify({ k0: { recall: 1 } }));
-    const first = await doMount();
+    const first = await doOpen();
     await introPrompts(first, 4);
     await doClick(first, 'start-game');
     while (!first.find('[data-testid="shows-left"]').exists()) await doRecall(first);
@@ -137,17 +140,23 @@ describe('a carried word missed again', () => {
     await doClick(first, 'forgot');
     await doClick(first, 'previous');
     first.unmount();
+    // A group built afresh asks the word from its stored rung.
+    sessions.remove('learn-resume:all');
     const w = await doMount();
-    await doClick(w, 'start-over');
-    await doClick(w, 'confirm-start-over');
-    while (!w.find('[data-testid="start-game"]').exists()) await doClick(w, 'next');
-    await doClick(w, 'start-game');
+    await doContinue(w);
     while (promptOf(w) !== carried) await doRecall(w);
     expect(w.get('[data-testid="shows-left"]').attributes('aria-label')).toBe(ring);
   });
 });
 
 describe('a group left halfway', () => {
+  it('offers only Continue, under where it was left off', async () => {
+    await doLeaveAfter(2);
+    const w = await doMount();
+    expect(w.get('[data-testid="preview-title"]').text()).toBe('Where you left off');
+    expect(w.findAll('button').map(b => b.text()).filter(t => t !== '‹')).toEqual(['Continue']);
+  });
+
   it('can be continued at the card it was left on', async () => {
     await doLeaveAfter(2);
     const w = await doMount();
@@ -157,7 +166,7 @@ describe('a group left halfway', () => {
 
   it('continues at the page of the game it was left on', async () => {
     useStore().updateSettings({ games: ['recallNative', 'recall'] });
-    const before = await doMount();
+    const before = await doOpen();
     for (let i = 0; i < cards.length; i++) await doClick(before, 'next');
     await doClick(before, 'start-game');
     for (let i = 0; i < 40 && !before.find('[data-testid="start-game"]').exists(); i++) {
@@ -172,7 +181,7 @@ describe('a group left halfway', () => {
 
   it('continues listening with the word hidden', async () => {
     useStore().updateSettings({ games: ['recallNative', 'listen'] });
-    const before = await doMount();
+    const before = await doOpen();
     for (let i = 0; i < cards.length; i++) await doClick(before, 'next');
     await doClick(before, 'start-game');
     for (let i = 0; i < 40 && !before.find('[data-testid="start-game"]').exists(); i++) await doRecall(before);
@@ -187,7 +196,7 @@ describe('a group left halfway', () => {
 
   it('goes on listening with the word hidden after an app update', async () => {
     useStore().updateSettings({ games: ['recallNative', 'listen'] });
-    const before = await doMount();
+    const before = await doOpen();
     for (let i = 0; i < cards.length; i++) await doClick(before, 'next');
     await doClick(before, 'start-game');
     for (let i = 0; i < 40 && !before.find('[data-testid="start-game"]').exists(); i++) await doRecall(before);
@@ -203,7 +212,7 @@ describe('a group left halfway', () => {
 
   it('goes on at the page of the game it was left on after an app update', async () => {
     useStore().updateSettings({ games: ['recallNative', 'recall'] });
-    const before = await doMount();
+    const before = await doOpen();
     for (let i = 0; i < cards.length; i++) await doClick(before, 'next');
     await doClick(before, 'start-game');
     for (let i = 0; i < 40 && !before.find('[data-testid="start-game"]').exists(); i++) await doRecall(before);
@@ -221,7 +230,7 @@ describe('a group left halfway', () => {
     // Enough words after the miss to bring it back.
     useStore().deck.value = { id: 'root', name: 'Root', cards: Array.from({ length: 10 }, (_, i) => ({ id: `k${i}`, f: `p${i}`, b: `a${i}` })) };
     useStore().updateSettings({ groupSize: 10, games: ['pronounce', 'recall'], pronounceFirst: true });
-    const before = await doMount();
+    const before = await doOpen();
     await doClick(before, 'start-game');
     await doClick(before, 'reveal');
     await doClick(before, 'forgot');
@@ -240,14 +249,6 @@ describe('a group left halfway', () => {
     sessions.set('learn-resume:all', JSON.stringify({ path: 'all', ids: ['k2', 'k3'], stage: 1, typeMistakes: [], at }));
     const w = await doMount();
     await doContinue(w);
-    expect(promptOf(w)).toBe('p0');
-  });
-
-  it('can be started over', async () => {
-    await doLeaveAfter(2);
-    const w = await doMount();
-    await doClick(w, 'start-over');
-    await doClick(w, 'confirm-start-over');
     expect(promptOf(w)).toBe('p0');
   });
 
@@ -324,33 +325,12 @@ describe('a group left halfway', () => {
     expect(readRuns(w)).toEqual(['##___', '#____', '_____', '#____']);
   });
 
-  it('asks before dropping the games its words passed', async () => {
-    await doLeaveAfter(2);
-    const w = await doMount();
-    await doClick(w, 'start-over');
-    expect(w.get('[data-testid="passed-games"]').text()).toBe('Intro: 2 words');
-    await doClick(w, 'keep-progress');
-    await doContinue(w);
-    expect(promptOf(w)).toBe('p2');
-  });
-
-
-  it('is not offered again after starting over', async () => {
-    await doLeaveAfter(2);
-    const first = await doMount();
-    await doClick(first, 'start-over');
-    await doClick(first, 'confirm-start-over');
-    first.unmount();
-    const w = await doMount();
-    expect(w.find('[data-testid="resume"]').exists()).toBe(false);
-  });
-
-  it('is not offered in a section none of its words are in', async () => {
+  it('leaves a section none of its words are in not started', async () => {
     useStore().deck.value = { id: 'root', name: 'Root', cards: [], children: [{ id: 'a', name: 'A', cards: structuredClone(cards).slice(0, 2) }, { id: 'b', name: 'B', cards: structuredClone(cards).slice(2) }] };
     useStore().updateSettings({ groupSize: 2 });
     await doLeaveAfter(1, '0');
     const w = await doMount('1');
-    expect(w.find('[data-testid="resume"]').exists()).toBe(false);
+    expect(w.get('[data-testid="resume"]').text()).toBe('Start');
   });
 });
 
@@ -359,7 +339,7 @@ describe('an app update', () => {
     useStore().updateSettings({ games: ['recallNative'] });
     useStore().deck.value = { id: 'root', name: 'Root', cards: Array.from({ length: 8 }, (_, i) => ({ id: `k${i}`, f: `p${i}`, b: `a${i}` })) };
     useStore().updateSettings({ groupSize: 4 });
-    const first = await doMount();
+    const first = await doOpen();
     await introPrompts(first, 4);
     await doClick(first, 'start-game');
     for (let i = 0; i < 4; i++) await doRecall(first);
@@ -372,14 +352,14 @@ describe('an app update', () => {
 describe('the games of a group', () => {
   it('follow the intro with the first game turned on', async () => {
     useStore().updateSettings({ games: ['recallNative', 'type'] });
-    const w = await doMount();
+    const w = await doOpen();
     for (let i = 0; i < cards.length; i++) await doClick(w, 'next');
     expect(w.get('[data-testid="stage"]').text()).toBe('Reading · 2/3');
   });
 
   it('run recall native after choice', async () => {
     useStore().updateSettings({ games: ['choice', 'recallNative'] });
-    const w = await doMount();
+    const w = await doOpen();
     expect(w.get('[data-testid="stage"]').text()).toBe('Intro · 1/3');
   });
 });
@@ -387,7 +367,7 @@ describe('the games of a group', () => {
 describe('pronouncing in place of the intro', () => {
   it('meets the words in deck order', async () => {
     useStore().updateSettings({ games: ['pronounce', 'recall'], pronounceFirst: true });
-    const w = await doMount();
+    const w = await doOpen();
     await doClick(w, 'start-game');
     const seen = [];
     for (let i = 0; i < 4; i++) {
@@ -427,12 +407,12 @@ describe('a short last group', () => {
 
   it('is topped up from the next section when set so', async () => {
     useStore().updateSettings({ topUp: 'next' });
-    const w = await doMount('0');
+    const w = await doOpen('0');
     expect(await introPrompts(w, 3)).toEqual(['a2', 'a3', 'b1']);
   });
 
   it('is topped up with the words that gave trouble by default', async () => {
-    const w = await doMount('0');
+    const w = await doOpen('0');
     expect((await introPrompts(w, 3)).sort()).toEqual(['a1', 'a2', 'a3']);
   });
 });
@@ -451,7 +431,7 @@ describe('words met in another group', () => {
   });
 
   it('are skipped in the games they passed', async () => {
-    const all = await doMount();
+    const all = await doOpen();
     await introPrompts(all, 3);
     await doClick(all, 'start-game');
     const recalled = [promptOf(all)];
@@ -490,7 +470,7 @@ describe('words met in another group', () => {
     useStore().deck.value = { id: 'root', name: 'Root', cards: [], children: [{ id: 'a', name: 'A', cards: structuredClone(cards).slice(0, 1) }, { id: 'b', name: 'B', cards: structuredClone(cards).slice(1) }] };
     await doLeaveAfter(2, '1');
     useStore().updateSettings({ topUp: 'next' });
-    const w = await doMount('0');
+    const w = await doOpen('0');
     expect(promptOf(w)).toBe('p0');
     await doClick(w, 'next');
     ensureExists(w, 'start-game');
@@ -500,21 +480,13 @@ describe('words met in another group', () => {
   it('continue a topped-up group at the card it was left on', async () => {
     useStore().deck.value = { id: 'root', name: 'Root', cards: [], children: [{ id: 'a', name: 'A', cards: structuredClone(cards).slice(0, 1) }, { id: 'b', name: 'B', cards: structuredClone(cards).slice(1) }] };
     useStore().updateSettings({ topUp: 'next' });
-    const first = await doMount('0');
+    const first = await doOpen('0');
     await doClick(first, 'next');
     await doClick(first, 'next');
     first.unmount();
     const w = await doMount('0');
     await doContinue(w);
     expect(promptOf(w)).toBe('p2');
-  });
-
-  it('can be started over', async () => {
-    await doLeaveAfter(2);
-    const w = await doMount('0');
-    await doClick(w, 'start-over');
-    await doClick(w, 'confirm-start-over');
-    expect(promptOf(w)).toBe('p0');
   });
 });
 
@@ -541,11 +513,11 @@ describe('a continued group', () => {
 });
 
 describe('a spot topped up past a multiple of five', () => {
-  it('is not offered to continue', async () => {
+  it('is not continued', async () => {
     useStore().deck.value = { id: 'root', name: 'Root', cards: [], children: [{ id: 'a', name: 'A', cards: structuredClone(cards).slice(0, 1) }, { id: 'b', name: 'B', cards: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, f: `n${i}`, b: `n${i}` })) }] };
     sessions.set('learn-resume:0', JSON.stringify({ path: '0', ids: ['k0', 'n0', 'n1', 'n2', 'n3', 'n4'], stage: 0, typeMistakes: [] }));
     const w = await doMount('0');
-    expect(w.find('[data-testid="resume"]').exists()).toBe(false);
+    expect(w.get('[data-testid="resume"]').text()).toBe('Start');
   });
 });
 
@@ -558,7 +530,8 @@ describe('words started under other settings', () => {
     }
     store.updateSettings({ groupSize: 2, games: ['pronounce', 'recall'], pronounceFirst: true });
     const w = await doMount();
-    expect(w.find('[data-testid="resume"]').exists()).toBe(false);
+    expect(w.get('[data-testid="resume"]').text()).toBe('Start');
+    await doClick(w, 'resume');
     await doClick(w, 'start-game');
     expect(promptOf(w)).toBe('p0');
   });
@@ -601,6 +574,13 @@ async function doMount(path = 'all') {
   return w;
 }
 
+/** Mounts the section and goes past its games ahead into the group. */
+async function doOpen(path = 'all') {
+  const w = await doMount(path);
+  await doClick(w, 'resume');
+  return w;
+}
+
 function promptOf(w: VueWrapper) {
   return w.get('[data-testid="prompt"]').text();
 }
@@ -632,7 +612,7 @@ async function doUpdate(w: VueWrapper) {
 }
 
 async function doLeaveAfter(n: number, path = 'all') {
-  const w = await doMount(path);
+  const w = await doOpen(path);
   for (let i = 0; i < n; i++) await doClick(w, 'next');
   w.unmount();
 }
