@@ -60,10 +60,6 @@ describe('section progress', () => {
     expect(w.get('[data-testid="learned-count"]').text()).toBe('1/2');
   });
 
-  it('is 0% for a section with every card switched off', async () => {
-    const w = await doMount({ id: 's', name: 'Lesson 1', cards: [] });
-    expect(w.get('[data-testid="learned-share"]').text()).toBe('0%');
-  });
 });
 
 describe('the progress bar', () => {
@@ -101,6 +97,11 @@ describe('a frozen section', () => {
     expect(w.get('[data-testid="frozen"]').text()).toBe('frozen');
   });
 
+  it('starts from a sky button', async () => {
+    const w = await doMount();
+    expect(w.get('[data-testid="start"]').classes()).toEqual(expect.arrayContaining(['bg-sky-700']));
+  });
+
   it('offers only the reviews of what was learned', async () => {
     learned.add('a');
     const w = await doMount();
@@ -114,9 +115,10 @@ describe('a frozen section', () => {
     expect(w.find('[data-testid="groups-left"]').exists()).toBe(false);
   });
 
-  it('thaws on its snowflake', async () => {
+  it('thaws on the snowflake in its start menu', async () => {
     const w = await doMount();
-    const snowflake = w.get('[data-testid="freeze"]');
+    await doStart(w);
+    const snowflake = w.get('[data-testid="start-menu-header"] [data-testid="freeze"]');
     expect([snowflake.attributes('aria-label'), snowflake.attributes('aria-pressed')]).toEqual(['Unfreeze', 'true']);
     await snowflake.trigger('click');
     expect(unfreeze).toHaveBeenCalledWith('s');
@@ -124,25 +126,52 @@ describe('a frozen section', () => {
 
   it('keeps its subsections frozen, with no snowflake of their own', async () => {
     frozen.add('s1');
-    const w = await doMount({ ...section, children: [{ id: 's1', name: 'Part 2', cards: [] }] });
+    frozenCards.add('c');
+    const w = await doMount({ ...section, children: [{ id: 's1', name: 'Part 2', cards: [{ id: 'c', f: 'f', b: 'b' }] }] });
     await w.get('[data-testid="section-0"] button').trigger('click');
-    expect(w.findAll('[data-testid="freeze"]').length).toBe(1);
     expect(w.findAll('[data-testid="frozen"]').length).toBe(2);
+    expect(w.get('[data-testid="section-0-0"] [data-testid="start"]').attributes('disabled')).toBeDefined();
   });
 });
 
 describe('a section not frozen', () => {
-  it('freezes on its snowflake', async () => {
+  it('has no snowflake on its row', async () => {
     const w = await doMount();
-    const snowflake = w.get('[data-testid="freeze"]');
+    expect(w.find('[data-testid="freeze"]').exists()).toBe(false);
+  });
+
+  it('freezes on the snowflake in its start menu, which stays open', async () => {
+    const w = await doMount();
+    await doStart(w);
+    expect(navigate).not.toHaveBeenCalled();
+    const snowflake = w.get('[data-testid="start-menu-header"] [data-testid="freeze"]');
     expect([snowflake.attributes('aria-label'), snowflake.attributes('aria-pressed'), w.find('[data-testid="frozen"]').exists()]).toEqual(['Freeze', 'false', false]);
     await snowflake.trigger('click');
     expect(freeze).toHaveBeenCalledWith('s');
+    expect(w.find('[data-testid="start-menu"]').exists()).toBe(true);
   });
 
-  it('is not frozen from the whole deck row', async () => {
+  it('is not frozen from the whole deck row, which goes straight to learning', async () => {
     const w = await mountSuspended(SectionTree, { props: { nodes: [section], path: [], whole: true } });
-    expect(w.findAll('[data-testid="section-0"] [data-testid="freeze"]').length).toBe(0);
+    await doStart(w);
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ path: '/learn' }));
+    expect(w.find('[data-testid="start-menu"]').exists()).toBe(false);
+  });
+});
+
+describe('a section the settings leave empty', () => {
+  const empty: DeckNode = { id: 'e', name: 'Sentences only', cards: [] };
+
+  it('is hidden', async () => {
+    const w = await mountSuspended(SectionTree, { props: { nodes: [section, empty], path: [] } });
+    expect(w.findAll('[data-testid^="section-"]').map(row => row.attributes('data-testid'))).toEqual(['section-0']);
+  });
+
+  it('keeps the place of the sections after it', async () => {
+    const w = await mountSuspended(SectionTree, { props: { nodes: [empty, section], path: [] } });
+    expect(w.findAll('[data-testid^="section-"]').map(row => row.attributes('data-testid'))).toEqual(['section-1']);
+    await doStart(w);
+    expect(w.get('[data-testid="learn"]').attributes('href')).toContain('path=1');
   });
 });
 
@@ -256,11 +285,10 @@ describe('groups left', () => {
 });
 
 describe('start button', () => {
-  it('goes straight to learning when nothing is learned', async () => {
+  it('offers only learning when nothing is learned', async () => {
     const w = await doMount();
     await doStart(w);
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ path: '/learn' }));
-    expect(w.find('[data-testid="start-menu"]').exists()).toBe(false);
+    expect(w.findAll('[data-testid="start-menu"] a').map(a => a.attributes('data-testid'))).toEqual(['learn']);
   });
 
   it('offers a review per review game, on or off, when everything is learned', async () => {

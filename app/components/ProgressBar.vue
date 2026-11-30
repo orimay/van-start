@@ -14,7 +14,7 @@ const parts = computed(() => props.started === undefined && props.frozen === und
 <template>
   <div class="flex h-1.5 overflow-hidden rounded-full" :class="inverted ? 'bg-white/30' : 'bg-stone-300 dark:bg-stone-700'" role="progressbar" :aria-valuenow="Math.round(value * 100)" :aria-valuetext="parts" aria-valuemin="0" aria-valuemax="100">
     <div class="h-full transition-[width] duration-300" :class="inverted ? 'bg-white' : 'bg-learned'" :style="{ width: `${value * 100}%` }" />
-    <div v-if="started" class="h-full bg-started transition-[width] duration-300" :style="{ width: `${started * 100}%` }" />
-    <div v-if="frozen" class="h-full bg-frozen transition-[width] duration-300" :style="{ width: `${frozen * 100}%` }" />
+    <div v-if="started" class="h-full bg-started transition-[width] duration-300" :class="{ 'border-l border-stone-50 dark:border-stone-950': value > 0 }" data-testid="bar-started" :style="{ width: `${started * 100}%` }" />
+    <div v-if="frozen" class="h-full bg-frozen transition-[width] duration-300" :class="{ 'border-l border-stone-50 dark:border-stone-950': value > 0 || started }" data-testid="bar-frozen" :style="{ width: `${frozen * 100}%` }" />
   </div>
 </template>

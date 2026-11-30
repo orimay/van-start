@@ -235,4 +235,11 @@ describe('card sources', () => {
     await w.get('[data-testid="tag-derived"]').setValue(true);
     expect([before, readChecked(), store.settings.value.tags]).toEqual([[true, true, false], [true, false, true], { a2: false, derived: true }]);
   });
+
+  it('are a section of their own, naming the scanned list', async () => {
+    const w = await mountSuspended(Settings);
+    const section = w.get('[data-testid="sources"]');
+    expect([section.get('h2').text(), section.findAll('input').map(i => i.attributes('data-testid'))]).toEqual(['Word sources', ['tag-book', 'tag-a2', 'tag-derived']]);
+    expect(section.text()).toContain('LINK 0 to A2 word list (scans)');
+  });
 });

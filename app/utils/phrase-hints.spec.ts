@@ -43,7 +43,7 @@ const articlesToShow = (card: NotedCard): string[] => {
   });
 };
 const DEFINITENESS: Record<string, RegExp> = {
-  ru: /\([^)]*(сам|сво|конкрет|нибудь|-то(?![а-яё])|од(?:ин|н)|любо|нужн|наш|ваш|эт[оаиу]|выбранн|определ|известн|в комнате|рейсов|здешн|местн)/,
+  ru: /\([^)]*(сам|сво|конкрет|нибудь|-то(?![а-яё])|од(?:ин|н)|любо|нужн|наш|ваш|эт[оаиу]|выбранн|определ|известн|в комнате|рейсов|здешн|здесь|местн)/,
   tr: /\([^)]*(belirli|kendi|belli|herhangi|bir)|\bbir\b/,
   en: /\b(the|a|an|my|your|his|her|its|our|their|one's|this|that|these|those|another)\b/i,
   es: /\b(el|la|los|las|lo|un|una|unos|unas|al|del|su|sus|mi|mis|tu|tus|nuestr\p{L}*|este|esta|estos|estas|ese|esa|esos|esas|otr[oa]s?)\b/iu,

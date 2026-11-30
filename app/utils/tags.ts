@@ -1,6 +1,6 @@
 import { cardsOf, type DeckCard, type DeckNode } from './deck';
 
-/** Where a course card comes from: the Van Start book, the A2 word list, or another card it is a form or part of. */
+/** Where a course card comes from: the Van Start book, the LINK 0 to A2 word list, or another card it is a form or part of. */
 export const TAGS = ['book', 'a2', 'derived'] as const;
 export type Tag = (typeof TAGS)[number];
 export type TagSwitches = Partial<Record<Tag, boolean>>;

@@ -32,7 +32,7 @@ const parts = computed(() => [...new Set((props.card.promptSenses ?? props.card.
     <!-- Only the notes scroll: the word stays in view, clear of the corner badge. -->
     <ScrollBox v-if="card.promptNote || card.promptExample || card.breakdown" box-class="gap-3" class="mt-2" testid="prompt-scroll">
     <!-- Where the example comes from, then the example, apart from the rules below. -->
-    <div v-if="card.promptExample || (card.affix && !dutchExample && card.breakdown)" v-show="!secret || (card.promptExample && !contextHidden)" class="flex w-fit max-w-full flex-col items-center gap-0.5 rounded-lg bg-stone-100 px-3 py-1.5 dark:bg-stone-800" data-testid="prompt-context">
+    <div v-if="card.promptExample || (card.affix && !dutchExample && card.breakdown)" v-show="!secret || (card.promptExample && !contextHidden)" class="flex w-fit max-w-full flex-col items-center gap-0.5 rounded-lg bg-black/5 px-3 py-1.5 dark:bg-white/5" data-testid="prompt-context">
     <p v-if="card.affix && !dutchExample && card.breakdown" v-show="!secret" class="text-sm text-stone-600 dark:text-stone-300" data-testid="breakdown"><NoteText :text="card.breakdown" :self="card.id" :secret="secret" breakdown /></p>
     <p v-if="card.promptExample" v-show="!contextHidden" class="text-sm text-stone-700 dark:text-stone-200"><ContextIcon class="mr-1 inline-block align-text-bottom" data-testid="context-icon" /><span class="cursor-copy" data-testid="prompt-example" @click="copyText(card.promptExample)"><AffixWord v-if="dutchExample" :word="card.promptExample" :affix="card.affix!.dutch" /><SoundWord v-else-if="markedExample" :text="markedExample" /><template v-else>{{ card.promptExample }}</template></span></p>
     </div>

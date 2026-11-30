@@ -256,6 +256,40 @@ describe('a group left halfway', () => {
     ensureExists(w, 'shows-left');
   });
 
+  it('keeps a miss on its ladder after some of its words went through every game', async () => {
+    useStore().deck.value = { id: 'root', name: 'Root', cards: Array.from({ length: 10 }, (_, i) => ({ id: `k${i}`, f: `p${i}`, b: `a${i}` })) };
+    useStore().updateSettings({ groupSize: 10, games: ['recall'] });
+    const first = await doOpen();
+    await introPrompts(first, 10);
+    await doClick(first, 'start-game');
+    await doRecall(first);
+    const missed = promptOf(first);
+    await doClick(first, 'reveal');
+    await doClick(first, 'forgot');
+    first.unmount();
+    const w = await doMount();
+    await doContinue(w);
+    while (promptOf(w) !== missed) await doRecall(w);
+    ensureExists(w, 'shows-left');
+  });
+
+  it('keeps a miss on its ladder after a mix-up brought another word to its words', async () => {
+    useStore().deck.value = { id: 'root', name: 'Root', cards: Array.from({ length: 10 }, (_, i) => ({ id: `k${i}`, f: `p${i}`, b: `a${i}` })) };
+    useStore().updateSettings({ groupSize: 5, games: ['recall'] });
+    const first = await doOpen();
+    await introPrompts(first, 5);
+    await doClick(first, 'start-game');
+    const missed = promptOf(first);
+    await doClick(first, 'reveal');
+    await doClick(first, 'forgot');
+    first.unmount();
+    useStore().confuse('k1', 'k8');
+    const w = await doMount();
+    await doContinue(w);
+    while (promptOf(w) !== missed) await doRecall(w);
+    ensureExists(w, 'shows-left');
+  });
+
   it('starts afresh at the first game when the words it holds are no longer the group', async () => {
     useStore().updateSettings({ games: ['pronounce', 'recall'], pronounceFirst: true });
     useStore().passed.value = { k2: ['pronounce'], k3: ['pronounce'] };

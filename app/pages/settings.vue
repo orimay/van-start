@@ -76,8 +76,8 @@ const KIND_TITLES: Record<Kind, [string, string]> = {
 };
 const TAG_TITLES: Record<Tag, [string, string]> = {
   book: ['Van Start book', 'Words from the course book.'],
-  a2: ['A2 word list', 'Words of the A2 exam list.'],
-  derived: ['Forms and extra words', 'Word forms, word parts and words that explain links, in neither the book nor the A2 list.'],
+  a2: ['LINK 0 to A2 word list (scans)', 'Words from the scanned word list of the LINK course book. Off leaves out those not in Van Start.'],
+  derived: ['Forms and extra words', 'Word forms, word parts and words that explain links, in neither book.'],
 };
 function setTag(tag: Tag, on: boolean) {
   draft.value = { ...draft.value, tags: { ...draft.value.tags, [tag]: on } };
@@ -169,9 +169,12 @@ watch(draft, value => store.updateSettings(value));
         </p>
       </template>
       <p class="-mt-1 text-xs text-stone-500 dark:text-stone-400">Off leaves those cards out of learning and review; what was learned comes back when on. A section can keep its own choice from its menu.</p>
+    </section>
+    <section class="flex flex-col gap-2 rounded-2xl bg-white p-4 text-sm dark:bg-stone-900" data-testid="sources">
+      <h2 class="font-semibold">Word sources</h2>
       <label v-for="tag in TAGS" :key="tag" class="flex items-center justify-between gap-2">
         <span class="flex flex-col">{{ TAG_TITLES[tag][0] }}<span class="text-xs text-stone-500 dark:text-stone-400">{{ TAG_TITLES[tag][1] }}</span></span>
-        <input type="checkbox" class="h-5 w-5 accent-orange-600" :checked="draft.tags?.[tag] ?? TAG_DEFAULTS[tag]" :data-testid="`tag-${tag}`" @change="setTag(tag, ($event.target as HTMLInputElement).checked)" />
+        <input type="checkbox" class="h-5 w-5 shrink-0 accent-orange-600" :checked="draft.tags?.[tag] ?? TAG_DEFAULTS[tag]" :data-testid="`tag-${tag}`" @change="setTag(tag, ($event.target as HTMLInputElement).checked)" />
       </label>
       <p class="-mt-1 text-xs text-stone-500 dark:text-stone-400">A word comes in when any of its sources is on. Others open from links and can be added to study one by one.</p>
     </section>

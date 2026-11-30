@@ -115,13 +115,15 @@ function onPassed(id: string, game: Stage) {
 const group = computed(() => {
   void round.value;
   const ids = resumeIds.value;
-  const size = settings.value.groupSize;
-  const through = done();
-  const cards = ids
-    ? ids.map(id => reachable.get(id)!)
-    : withConfusions(groupOf(sectionCards, through, size, settings.value.topUp === 'next' ? followingCards : undefined), [...reachable.values()].filter(c => !through[c.id]), store.confusions.value, size);
-  return cards.map(c => toStudyCard(c));
+  return (ids ? ids.map(id => reachable.get(id)!) : buildGroup()).map(c => toStudyCard(c));
 });
+
+/** The group of the words not through yet; those `held` count as not through, as they were when their group began. */
+function buildGroup(held = new Set<string>()) {
+  const size = settings.value.groupSize;
+  const through = Object.fromEntries(Object.entries(done()).filter(([id]) => !held.has(id)));
+  return withConfusions(groupOf(sectionCards, through, size, settings.value.topUp === 'next' ? followingCards : undefined), [...reachable.values()].filter(c => !through[c.id]), store.confusions.value, size);
+}
 /** Each visit opens on the games ahead of its group. */
 const previewing = computed(() => !decided.value && group.value.length > 0);
 let typeMistakes = new Set<string>();
@@ -163,11 +165,12 @@ function clearResume() {
 /** The learner continued, so the session opens on its game's page. */
 const continued = shallowRef(false);
 
-/** Continuing picks up the saved spot, misses and all, when it holds the very group built now; else builds it afresh from what each word passed. */
+/** Continuing picks up the saved spot, misses and all, while it is still the group to learn; else builds it afresh from what each word passed. */
 function resume() {
   continued.value = started;
-  const fresh = group.value.map(c => c.id);
-  if (saved?.at && saved.ids.length === fresh.length && saved.ids.every((id, i) => id === fresh[i])) return restore();
+  // Still the group to learn when it holds the first word to learn, counting its own words as they were; mix-ups made since may have added others.
+  const first = buildGroup(new Set(saved?.ids))[0]?.id;
+  if (saved?.at && first && saved.ids.includes(first)) return restore();
   decided.value = true;
 }
 

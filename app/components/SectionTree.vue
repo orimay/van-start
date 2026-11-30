@@ -48,7 +48,7 @@ const openKinds = (node: DeckNode) => (switching.value = fullOf(node));
 /** Goes straight in when only one thing is possible, else asks. */
 async function start(node: DeckNode, i: number) {
   const options = optionsOf(node, i);
-  if (options.length > 1 || switchable(node)) return void menu.show(keyOf(i));
+  if (options.length > 1 || switchable(node) || freezable(node)) return void menu.show(keyOf(i));
   if (options[0]) await navigateTo(options[0].to);
 }
 
@@ -73,8 +73,8 @@ function groupsOf(node: DeckNode) {
   return { left: Math.ceil(open.filter(c => !isThrough(c.id)).length / size), total: Math.ceil(open.length / size) };
 }
 
-/** A section frozen by itself, not only under a frozen one: its snowflake thaws it. */
-const canToggleFrozen = (node: DeckNode) => !isFrozen(node.id) || !!settings.value.frozen?.includes(node.id);
+/** Any section but the whole deck, unless frozen only by a section over it: only that one thaws it. */
+const freezable = (node: DeckNode) => !props.whole && (!isFrozen(node.id) || !!settings.value.frozen?.includes(node.id));
 const toggleFrozen = (node: DeckNode) => (isFrozen(node.id) ? unfreeze(node.id) : freeze(node.id));
 
 function linkTo(page: 'learn' | 'review', i: number, game?: ReviewGame) {
@@ -85,7 +85,8 @@ function linkTo(page: 'learn' | 'review', i: number, game?: ReviewGame) {
 <template>
   <div>
   <ul class="flex flex-col gap-1">
-    <li v-for="(node, i) in nodes" :key="i">
+    <template v-for="(node, i) in nodes" :key="i">
+    <li v-if="countsOf(node).total">
       <div class="flex items-center gap-2 rounded-lg py-1.5" :data-testid="`section-${[...path, i].join('-')}`">
         <button class="flex flex-1 items-center gap-2 text-left" @click="open = open === i ? undefined : i">
           <span class="w-4 text-stone-500 dark:text-stone-400">{{ node.children ? (open === i ? '▾' : '▸') : '' }}</span>
@@ -99,19 +100,19 @@ function linkTo(page: 'learn' | 'review', i: number, game?: ReviewGame) {
             <span v-if="groupsOf(node).left" class="text-xs text-stone-500 dark:text-stone-400" data-testid="groups-left">{{ groupsOf(node).left }}/{{ groupsOf(node).total }} groups left</span>
           </span>
         </button>
-        <button v-if="!whole && canToggleFrozen(node)" type="button" class="flex size-9 shrink-0 items-center justify-center rounded-full" :class="isFrozen(node.id) ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800'" :aria-label="isFrozen(node.id) ? 'Unfreeze' : 'Freeze'" :aria-pressed="isFrozen(node.id)" data-testid="freeze" @click="toggleFrozen(node)">
-          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4m12-12-4 4-4-4m0 16 4-4 4 4" /></svg>
-        </button>
         <span class="menu-anchor">
-  <button class="flex h-9 w-9 items-center justify-center rounded-full bg-orange-700 text-white disabled:opacity-40" aria-label="Start" data-testid="start" :disabled="!optionsOf(node, i).length && !switchable(node)" @click="start(node, i)">
+  <button class="flex h-9 w-9 items-center justify-center rounded-full text-white disabled:opacity-40" :class="isFrozen(node.id) ? 'bg-sky-700' : 'bg-orange-700'" aria-label="Start" data-testid="start" :disabled="!optionsOf(node, i).length && !switchable(node) && !freezable(node)" @click="start(node, i)">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(1.25 0)" d="M5 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 5 4.5Z" /></svg>
           </button>
           <Transition name="sheet" :duration="200">
           <div v-if="menu.openKey.value === keyOf(i)" class="contents">
             <div class="fixed inset-0 z-20" @click="menu.hide()" />
             <div class="menu z-30 flex w-44 flex-col gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-700" data-testid="start-menu">
-              <div class="mb-1 flex items-center gap-2 border-b border-stone-200 pl-2 dark:border-stone-700" :class="switchable(node) ? 'py-0.5' : 'hidden py-3 max-sm:flex'" data-testid="start-menu-header">
+              <div class="mb-1 flex items-center gap-2 border-b border-stone-200 pl-2 dark:border-stone-700" :class="switchable(node) || freezable(node) ? 'py-0.5' : 'hidden py-3 max-sm:flex'" data-testid="start-menu-header">
                 <p class="flex-1 truncate font-semibold" data-testid="sheet-title">{{ node.name }}</p>
+                <button v-if="freezable(node)" type="button" class="flex size-10 shrink-0 items-center justify-center rounded-full" :class="isFrozen(node.id) ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800'" :aria-label="isFrozen(node.id) ? 'Unfreeze' : 'Freeze'" :aria-pressed="isFrozen(node.id)" data-testid="freeze" @click="toggleFrozen(node)">
+                  <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4m12-12-4 4-4-4m0 16 4-4 4 4" /></svg>
+                </button>
                 <button v-if="switchable(node)" type="button" class="flex size-10 shrink-0 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800" aria-label="Group settings" data-testid="kinds" @click="openKinds(node)">
                   <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
                 </button>
@@ -127,6 +128,7 @@ function linkTo(page: 'learn' | 'review', i: number, game?: ReviewGame) {
       </div>
       <SectionTree v-if="open === i && node.children" :nodes="node.children" :path="whole ? [] : [...path, i]" class="ml-4" />
     </li>
+    </template>
   </ul>
   <ResetSheet :request="resetting" @close="resetting = undefined" />
   <KindSheet :node="switching" @close="switching = undefined" />

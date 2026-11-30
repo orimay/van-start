@@ -55,6 +55,15 @@ describe('the example on an answer', () => {
     const w = await mountSuspended(Answer, { props: { card: side, silent: true } });
     expect(w.get('[data-testid="answer-context"] [data-testid="context-icon"]').attributes()).toMatchObject({ fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' });
   });
+
+  // A flat grey reads dirty on a tinted card: a see-through shade keeps the card's own hue.
+  it('shades the card under it in both themes', async () => {
+    const side = toStudyCard(card);
+    const prompt = await mountSuspended(Prompt, { props: { card: side } });
+    const answer = await mountSuspended(Answer, { props: { card: side, silent: true } });
+    const fills = (w: VueWrapper, id: string) => w.get(`[data-testid="${id}"]`).classes().filter(c => /^(dark:)?bg-/.test(c));
+    for (const plate of [fills(prompt, 'prompt-context'), fills(answer, 'answer-context')]) expect(plate.map(c => ({ dark: c.startsWith('dark:'), seeThrough: c.includes('/') }))).toEqual([{ dark: false, seeThrough: true }, { dark: true, seeThrough: true }]);
+  });
 });
 
 describe('a Dutch note', () => {
