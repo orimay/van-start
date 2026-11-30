@@ -9,12 +9,12 @@ const parts = computed(() => props.started === undefined && props.frozen === und
   ...(props.started ? [`${percent(props.started)} started`] : []),
   ...(props.frozen ? [`${percent(props.frozen)} frozen`] : []),
 ].join(', '));
-/** Each drawn share is parted from the drawn one beside it by a line of the page colour on its own inner edge. */
+/** Each drawn share is parted from the drawn one beside it by a line of the track colour on its own inner edge. */
 const drawn = computed(() => (['learned', 'started', 'frozen'] as const).filter(share => ({ learned: props.value, started: props.started, frozen: props.frozen })[share]));
 const partingOf = (share: 'learned' | 'started' | 'frozen') => {
   const at = drawn.value.indexOf(share);
   return [
-    'border-stone-50 dark:border-stone-950',
+    'border-stone-300 dark:border-stone-700',
     { 'border-l': at > 0, 'border-r': at >= 0 && at < drawn.value.length - 1 },
   ];
 };

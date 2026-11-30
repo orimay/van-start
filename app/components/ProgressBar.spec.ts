@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 import ProgressBar from './ProgressBar.vue';
 
 describe('a share', () => {
-  it('is parted by a line of the page colour on each side another share is drawn', async () => {
+  it('is parted by a line of the track colour', async () => {
+    const w = await mountSuspended(ProgressBar, { props: { value: 0.2, started: 0.2 } });
+    const trackColours = w.get('[role="progressbar"]').classes().filter(c => /(^|:)bg-/.test(c)).map(c => c.replace('bg-', 'border-'));
+    expect(trackColours).toHaveLength(2);
+    expect(w.get('[data-testid="bar-started"]').classes()).toEqual(expect.arrayContaining(trackColours));
+  });
+
+  it('is parted by a line on each side another share is drawn', async () => {
     const w = await mountSuspended(ProgressBar, { props: { value: 0.2, started: 0.2, frozen: 0.4 } });
     expect(readParted(w)).toEqual({
       learned: { left: false, right: true },
