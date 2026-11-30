@@ -33,6 +33,8 @@ const SPLIT: Record<string, RegExp> = {
   ro: /^[^:]{0,60}(?:de la|lui): (.+)$/,
 };
 const SKIP = new Set(['de', 'het', 'een', "'s", 'ik', 'jij', 'je', 'u', 'hij', 'zij', 'ze', 'wij', 'we', 'jullie', 'me', 'zich', 'ons']);
+/** Words fused from two: te den once was ten. */
+const FUSED: Record<string, string[]> = { ten: ['te', 'den'], ter: ['te', 'der'] };
 const itemsOf = (note: string) => note.split('\n').flatMap(line => line.replace(/^!/, '').split('; '));
 const unglossed = (part: string) => part.replace(/ \((?:[^()]|\([^()]*\))*\)/g, '').trim().toLowerCase();
 /** The Dutch words a note splits the card into, `от: a (…) + b (…) = c (…)`. */
@@ -53,7 +55,7 @@ const unnamedIn = (c: DeckCard) => {
   const parts = partsIn(c.n ?? '', SPLIT.ru!);
   const known = new Set([...parts, ...parts.flatMap(p => p.split(' ')), ...glossedIn(c.n ?? '')].map(w => w.replace(/^-|-$/g, '').replace(/^(de|het) /, '')));
   for (const p of parts) for (const form of formsOf(p).keys()) for (const w of form.split(' ')) known.add(w);
-  const isKnown = (w: string) => lemmasOf(w).some(l => known.has(l));
+  const isKnown = (w: string): boolean => lemmasOf(w).some(l => known.has(l)) || (FUSED[w]?.every(isKnown) ?? false);
   const isCompound = (w: string) => [...w].some((_, i) => i > 1 && i < w.length - 1 && isKnown(w.slice(0, i)) && isKnown(w.slice(i)));
   return wordsOf(c.b).filter(w => !isKnown(w) && !isCompound(w));
 };

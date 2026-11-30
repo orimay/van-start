@@ -27,6 +27,8 @@ const DERIVED: Record<string, string[]> = {
   'inwikkelen': ['ingewikkeld'], 'inbegrijpen': ['inbegrepen'],
   'de gezel': ['gezellig'], 'dulden': ['het geduld'], 'schuw': ['de afschuw'], 'makelen': ['de makelaar'],
   'letten': ['letten op', 'opletten'],
+  'tentoon': ['tentoonstellen'], 'harte': ['van harte'], 'begane': ['de begane grond'], 'klets': ['kletsnat'],
+  'het tuig': ['het vliegtuig'], 'dagen': ['uitdagen'], 'tooien': ['voltooien'], 'gier': ['gierig'],
 };
 // An old word named outside a link: `moeten — старое «встречать»`, `wed is old "wager"`, `ten es el antiguo te den`
 const UNLINKED_OLD = /(^|; )[\w'-]+ (—|=|is|es|é|e|este)( el| o| the| vechiul)? (old|antiguo|antigo|eski|vechi|старое)|(old word for|старое -|old -|antiguo -|antigo -|eski -|vechiul -)/;

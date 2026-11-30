@@ -46,7 +46,7 @@ const IRREGULAR: Record<string, { ik: string[]; jij: string[]; hij: string[]; u?
 };
 const SHORT = new Set(['gaan', 'staan', 'doen', 'zien', 'slaan', 'zijn']);
 const SEPARABLE = ['aan', 'achter', 'af', 'bij', 'binnen', 'dicht', 'door', 'in', 'klaar', 'kwijt', 'langs', 'mee', 'mis', 'na', 'neer', 'om', 'onder', 'op', 'open', 'over', 'rond', 'samen', 'stil', 'stuk', 'terecht', 'terug', 'thuis', 'toe', 'uit', 'vast', 'voor', 'weg', 'er', 'eruit', 'ervoor', 'kennis', 'deel', 'plaats', 'schoon', 'goed', 'les', 'feest'];
-const INSEPARABLE = ['be', 'ge', 'her', 'ont', 'ver', 'er', 'onder', 'over', 'mis', 'voor', 'door'];
+const INSEPARABLE = ['be', 'ge', 'her', 'ont', 'ver', 'er', 'onder', 'over', 'mis', 'voor', 'door', 'vol'];
 const PRONOUNS = { ik: ['ik'], jij: ['jij', 'je'], u: ['u'], hij: ['hij', 'zij', 'ze', 'het', 'men'], plural: ['wij', 'we', 'jullie', 'zij', 'ze'] };
 
 /** Spellings a stem may take: pakken → pak, nemen → neem, wandelen → wandel, leven → leef. */

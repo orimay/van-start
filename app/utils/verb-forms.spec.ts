@@ -11,6 +11,7 @@ describe('the forms of a verb', () => {
     ['wandelen', ['ik wandel', 'hij wandelt']],
     ['aankomen', ['hij komt aan', 'zij komen aan', 'aangekomen', 'ik ben aangekomen']],
     ['bespreken', ['hij bespreekt', 'besproken']],
+    ['voltooien', ['hij voltooit', 'voltooid']],
     ['zich aankleden', ['zij kleden zich aan', 'hij kleedt zich aan']],
     ['horen bij', ['hij hoort bij']],
     ['de bus nemen', ['hij neemt de bus']],
