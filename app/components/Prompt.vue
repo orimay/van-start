@@ -20,10 +20,13 @@ const givenAway = computed(() => props.secret ? lines.value.map((line, i) => pro
 const heldBack = computed(() => contextHidden.value ? lines.value.map((_, i) => !givenAway.value[i] && props.card.promptKinds?.[i] === 'example') : []);
 const hidden = computed(() => props.secret && lines.value.length ? lines.value.map((_, i) => !!givenAway.value[i] || !!heldBack.value[i]) : undefined);
 const hasContext = computed(() => !!props.card.promptExample || heldBack.value.some(Boolean));
+/** The word's parts of speech, once each: colour alone does not say which part a hue is. */
+const parts = computed(() => [...new Set((props.card.promptSenses ?? props.card.answerSenses ?? [props.card.part]).filter(part => !!part))]);
 </script>
 
 <template>
   <div data-testid="prompt-card" class="relative flex min-h-0 flex-1 basis-0 flex-col items-center justify-center-safe overflow-hidden gap-1 text-center w-full self-stretch rounded-xl border px-3 py-2 shadow-sm" :class="surfaceOf(card)" @click="contextShown = true">
+    <p v-if="parts.length" class="absolute inset-x-9 top-2 text-[11px] leading-none" data-testid="parts"><template v-for="(part, i) in parts" :key="part"><template v-if="i"> · </template><span data-testid="part" :class="senseColourOf(part!)">{{ part }}</span></template></p>
     <img v-if="card.img" :class="{ invisible: secret && card.prompt === card.nl }" :src="`${base}img/${card.img}`" alt="" class="h-20 w-20 shrink-0 rounded-xl object-cover" />
     <p data-testid="prompt" class="cursor-copy px-7 text-xl font-semibold" @click="copyText(card.prompt)"><template v-if="card.promptSenses"><template v-for="(sense, i) in card.prompt.split('; ')" :key="i"><template v-if="i">; </template><span data-testid="sense" :class="card.promptSenses[i] && senseColourOf(card.promptSenses[i])"><KeepAffixes :text="sense" /></span></template></template><KeepAffixes v-else :text="card.prompt" /><AffixTag :card="card" :text="card.prompt" /><span v-if="process" class="font-normal text-stone-500 dark:text-stone-400"> ({{ process }})</span></p>
     <!-- Only the notes scroll: the word stays in view, clear of the corner badge. -->

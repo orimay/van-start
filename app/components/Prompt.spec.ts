@@ -627,3 +627,21 @@ describe('a word of several parts', () => {
     expect(readSenses(w)).toEqual([]);
   });
 });
+
+describe('the part of speech', () => {
+  const partsOn = async (card: never) => (await mountSuspended(Prompt, { props: { card } })).findAll('[data-testid="part"]').map(p => p.text());
+
+  it('is named in English over the word', async () => {
+    expect(await partsOn(toStudyCard({ id: 'c11', f: 'кратные (числа)', b: 'de veelvouden', p: 'noun' }) as never)).toEqual(['noun']);
+  });
+
+  it('names each part of a word of several, in its colour', async () => {
+    const card = { id: 'c12', f: 'рано; ранний', b: 'vroeg', p: 'adverb' as const, ps: ['adverb', 'adjective'] as never };
+    const w = await mountSuspended(Prompt, { props: { card: flip(toStudyCard(card)) as never } });
+    expect(w.findAll('[data-testid="part"]').map(p => ({ text: p.text(), coloured: p.classes().some(c => c.includes('oklch')) }))).toEqual([{ text: 'adverb', coloured: true }, { text: 'adjective', coloured: true }]);
+  });
+
+  it('is left off a card of no part', async () => {
+    expect(await partsOn(CARD)).toEqual([]);
+  });
+});
