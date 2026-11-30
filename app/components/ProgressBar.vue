@@ -1,10 +1,20 @@
 <script setup lang="ts">
-/** `inverted`: drawn on an orange button. */
-defineProps<{ value: number; inverted?: boolean }>();
+import { computed } from 'vue';
+
+/** `inverted`: drawn on an orange button. `started` and `frozen`: further shares after the learned one, named to a screen reader with it. */
+const props = defineProps<{ value: number; started?: number; frozen?: number; inverted?: boolean }>();
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+const parts = computed(() => props.started === undefined && props.frozen === undefined ? undefined : [
+  `${percent(props.value)} learned`,
+  ...(props.started ? [`${percent(props.started)} started`] : []),
+  ...(props.frozen ? [`${percent(props.frozen)} frozen`] : []),
+].join(', '));
 </script>
 
 <template>
-  <div class="h-1.5 overflow-hidden rounded-full" :class="inverted ? 'bg-white/30' : 'bg-stone-300 dark:bg-stone-700'" role="progressbar" :aria-valuenow="Math.round(value * 100)" aria-valuemin="0" aria-valuemax="100">
-    <div class="h-full rounded-full transition-[width] duration-300" :class="inverted ? 'bg-white' : 'bg-orange-600'" :style="{ width: `${value * 100}%` }" />
+  <div class="flex h-1.5 overflow-hidden rounded-full" :class="inverted ? 'bg-white/30' : 'bg-stone-300 dark:bg-stone-700'" role="progressbar" :aria-valuenow="Math.round(value * 100)" :aria-valuetext="parts" aria-valuemin="0" aria-valuemax="100">
+    <div class="h-full transition-[width] duration-300" :class="inverted ? 'bg-white' : 'bg-learned'" :style="{ width: `${value * 100}%` }" />
+    <div v-if="started" class="h-full bg-started transition-[width] duration-300" :style="{ width: `${started * 100}%` }" />
+    <div v-if="frozen" class="h-full bg-frozen transition-[width] duration-300" :style="{ width: `${frozen * 100}%` }" />
   </div>
 </template>

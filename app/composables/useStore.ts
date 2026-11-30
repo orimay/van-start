@@ -5,6 +5,7 @@ import { withUuids } from '@/utils/course-ids';
 import { CUSTOM_ID, emptyCustom } from '@/utils/custom';
 import { cardsOf, type DeckNode, isEarless, linkable } from '@/utils/deck';
 import { applyEdits, type Edits, noEdits } from '@/utils/edits';
+import { frozenIn } from '@/utils/frozen';
 import { type KindSwitches, shownCards } from '@/utils/kinds';
 import { isOptional, learnedOutOfStudy, studiedCards, type TagSwitches } from '@/utils/tags';
 import { type Confusions, linked, unlinkedWithForms, withBases } from '@/utils/confusions';
@@ -51,6 +52,8 @@ export interface Settings {
   relearnDeep?: boolean;
   /** Book, A2 list and derived cards: off leaves those cards out unless added to study one by one. */
   tags?: TagSwitches;
+  /** Sections set aside for now, by id: their cards stay out of learning, their learned ones keep being reviewed. */
+  frozen?: string[];
 }
 
 /** FSRS state per card id, as stored (dates as ISO strings). */
@@ -97,6 +100,8 @@ const hidden = computed(() => {
   const shown = new Set(cardsOf(deck.value).map(c => c.id));
   return new Set(cardsOf(library.value).filter(c => !shown.has(c.id)).map(c => c.id));
 });
+/** The frozen sections, their subsections included, and their cards. */
+const frozen = computed(() => deck.value ? frozenIn(deck.value, settings.value.frozen ?? []) : { sections: new Set<string>(), cards: new Set<string>() });
 /** The card plays the game. */
 const playedIn = (id: string, game: string) => playsIn(earless.value.has(id), game);
 
@@ -250,6 +255,14 @@ function learn(ratings: Record<string, Grade>) {
   saveReviews();
 }
 
+function updateSettings(patch: Partial<Settings>) {
+  settings.value = { ...settings.value, ...patch };
+  void set('settings', settings.value);
+  configured.value = true;
+  if (patch.language) void loadDeck();
+  else if (patch.kinds || patch.groupKinds || patch.tags) compose();
+}
+
 export function useStore() {
   loading ??= load();
 
@@ -294,6 +307,16 @@ export function useStore() {
     addToStudy: (id: string) => saveAdded(new Set([...added.value, id])),
     removeFromStudy: (id: string) => saveAdded(new Set([...added.value].filter(other => other !== id))),
     isThrough,
+    /** Past some learning game on now, but not through them all. */
+    isStarted: (id: string) => !isThrough(id) && learnStages(settings.value.games, settings.value.pronounceFirst).some(s => hasPassed(passed.value[id], s, scores.value[id])),
+    isFrozen: (sectionId: string) => frozen.value.sections.has(sectionId),
+    isCardFrozen: (id: string) => frozen.value.cards.has(id),
+    freeze(sectionId: string) {
+      updateSettings({ frozen: [...new Set([...(settings.value.frozen ?? []), sectionId])] });
+    },
+    unfreeze(sectionId: string) {
+      updateSettings({ frozen: (settings.value.frozen ?? []).filter(id => id !== sectionId) });
+    },
     playedIn,
     /** Due in the game, or without one in any review game. */
     isDue: (id: string, now = new Date(), game?: ReviewGame) => (game ? [game] : REVIEW_GAMES).some(g => isDueIn(id, g, now)),
@@ -301,13 +324,7 @@ export function useStore() {
     dueIn: (game: ReviewGame, now = new Date()) => Object.keys(progress.value).filter(id => isDueIn(id, game, now)),
     scheduleOf: (id: string, game: ReviewGame) => reviews.value[game]?.[id],
 
-    updateSettings(patch: Partial<Settings>) {
-      settings.value = { ...settings.value, ...patch };
-      void set('settings', settings.value);
-      configured.value = true;
-      if (patch.language) void loadDeck();
-      else if (patch.kinds || patch.groupKinds || patch.tags) compose();
-    },
+    updateSettings,
 
     /** Records one answer. In a game, the card moves along that game's schedule; without, it is learned and every review game starts or moves its schedule. */
     rate(id: string, rating: Grade, game?: ReviewGame) {

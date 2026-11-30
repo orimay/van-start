@@ -417,6 +417,51 @@ describe('an optional card', () => {
   });
 });
 
+describe('a word started', () => {
+  beforeEach(() => useStore().updateSettings({ games: ['match', 'recall'] }));
+
+  it('has passed some learning stage on, but not all', () => {
+    const store = useStore();
+    store.pass('w', 'match');
+    const some = store.isStarted('w');
+    for (const game of ['intro', 'recall']) store.pass('w', game);
+    expect([store.isStarted('fresh'), some, store.isStarted('w')]).toEqual([false, true, false]);
+  });
+});
+
+describe('a frozen section', () => {
+  const later = () => new Date(Date.now() + 100 * 86_400_000);
+  beforeEach(() => {
+    const store = useStore();
+    store.saveCustom({ id: CUSTOM_ID, name: 'My cards', cards: [{ id: 'own', f: 'дом', b: 'het huis' }], children: [{ id: 'cold', name: 'Cold', cards: [{ id: 'ice', f: 'лёд', b: 'het ijs' }], children: [{ id: 'colder', name: 'Colder', cards: [{ id: 'snow', f: 'снег', b: 'de sneeuw' }] }] }] });
+    store.rate('ice', store.Rating.Good);
+  });
+  afterEach(() => {
+    const store = useStore();
+    store.unfreeze('cold');
+    store.saveCustom(emptyCustom());
+  });
+
+  it('freezes its subsections and cards, and keeps that in the settings', () => {
+    const store = useStore();
+    store.freeze('cold');
+    expect([store.isFrozen('cold'), store.isFrozen('colder'), store.isFrozen(CUSTOM_ID), ['own', 'ice', 'snow'].map(store.isCardFrozen), store.settings.value.frozen]).toEqual([true, true, false, [false, true, true], ['cold']]);
+  });
+
+  it('keeps reviewing what was learned in it', () => {
+    const store = useStore();
+    store.freeze('cold');
+    expect(store.dueIn('recall', later())).toContain('ice');
+  });
+
+  it('thaws on ask', () => {
+    const store = useStore();
+    store.freeze('cold');
+    store.unfreeze('cold');
+    expect([store.isCardFrozen('snow'), store.settings.value.frozen]).toEqual([false, []]);
+  });
+});
+
 describe('a learned group', () => {
   const ids = Array.from({ length: 100 }, (_, i) => `g${i}`);
 

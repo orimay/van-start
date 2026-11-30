@@ -8,18 +8,24 @@ import { LONG_PRESS_MS } from '@/composables/useLongPress';
 import type { DeckNode } from '@/utils/deck';
 import type { KindSwitches } from '@/utils/kinds';
 
-const { navigate, learned, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings } = vi.hoisted(() => ({
+const { navigate, learned, started, frozen, frozenCards, freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings } = vi.hoisted(() => ({
   forgetLearning: vi.fn(),
   forgetReviews: vi.fn(),
   updateSettings: vi.fn(),
+  freeze: vi.fn(),
+  unfreeze: vi.fn(),
   navigate: vi.fn(),
   learned: new Set<string>(),
-  settings: { value: { groupSize: 5, games: ['recall'] as string[], kinds: {} as KindSwitches, groupKinds: {} as Record<string, KindSwitches> } },
+  started: new Set<string>(),
+  /** Frozen sections, own or under a frozen one, and the cards in them. */
+  frozen: new Set<string>(),
+  frozenCards: new Set<string>(),
+  settings: { value: { groupSize: 5, games: ['recall'] as string[], kinds: {} as KindSwitches, groupKinds: {} as Record<string, KindSwitches>, frozen: undefined as string[] | undefined } },
   library: { value: undefined as DeckNode | undefined },
   reviewLog: { value: undefined as { day: string; ids: string[] } | undefined },
 }));
 mockNuxtImport('navigateTo', () => navigate);
-mockNuxtImport('useStore', () => () => ({ isLearned: (id: string) => learned.has(id), isThrough: (id: string) => learned.has(id), settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings }));
+mockNuxtImport('useStore', () => () => ({ isLearned: (id: string) => learned.has(id), isThrough: (id: string) => learned.has(id), isStarted: (id: string) => started.has(id), isFrozen: (id: string) => frozen.has(id), isCardFrozen: (id: string) => frozenCards.has(id), freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings }));
 
 const section: DeckNode = { id: 's', name: 'Lesson 1', cards: [{ id: 'a', f: 'f', b: 'b' }, { id: 'b', f: 'f', b: 'b' }] };
 const withSentences: DeckNode = {
@@ -35,10 +41,15 @@ beforeEach(async () => {
   forgetLearning.mockReset();
   forgetReviews.mockReset();
   updateSettings.mockReset();
+  freeze.mockReset();
+  unfreeze.mockReset();
   learned.clear();
+  started.clear();
+  frozen.clear();
+  frozenCards.clear();
   reviewLog.value = undefined;
   library.value = { id: 'root', name: 'root', children: [section] };
-  settings.value = { groupSize: 5, games: ['recall'], kinds: {}, groupKinds: {} };
+  settings.value = { groupSize: 5, games: ['recall'], kinds: {}, groupKinds: {}, frozen: [] };
 });
 
 describe('section progress', () => {
@@ -52,6 +63,86 @@ describe('section progress', () => {
   it('is 0% for a section with every card switched off', async () => {
     const w = await doMount({ id: 's', name: 'Lesson 1', cards: [] });
     expect(w.get('[data-testid="learned-share"]').text()).toBe('0%');
+  });
+});
+
+describe('the progress bar', () => {
+  it('names the learned, started and frozen shares', async () => {
+    learned.add('a');
+    started.add('b');
+    frozenCards.add('c').add('e');
+    const w = await doMount({ ...section, cards: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, f: 'f', b: 'b' })) });
+    expect(readBar(w)).toBe('20% learned, 20% started, 40% frozen');
+  });
+
+  it('names only the learned share while nothing is started or frozen', async () => {
+    learned.add('a');
+    const w = await doMount();
+    expect(readBar(w)).toBe('50% learned');
+  });
+
+  it('counts a frozen card already learned as learned', async () => {
+    learned.add('a');
+    frozenCards.add('a').add('b');
+    const w = await doMount();
+    expect(readBar(w)).toBe('50% learned, 50% frozen');
+  });
+});
+
+describe('a frozen section', () => {
+  beforeEach(() => {
+    frozen.add('s');
+    frozenCards.add('a').add('b');
+    settings.value.frozen = ['s'];
+  });
+
+  it('is marked frozen', async () => {
+    const w = await doMount();
+    expect(w.get('[data-testid="frozen"]').text()).toBe('frozen');
+  });
+
+  it('offers only the reviews of what was learned', async () => {
+    learned.add('a');
+    const w = await doMount();
+    await doStart(w);
+    expect(w.find('[data-testid="learn"]').exists()).toBe(false);
+    expect(w.find('[data-testid="review-recall"]').exists()).toBe(true);
+  });
+
+  it('has no groups left', async () => {
+    const w = await doMount();
+    expect(w.find('[data-testid="groups-left"]').exists()).toBe(false);
+  });
+
+  it('thaws on its snowflake', async () => {
+    const w = await doMount();
+    const snowflake = w.get('[data-testid="freeze"]');
+    expect([snowflake.attributes('aria-label'), snowflake.attributes('aria-pressed')]).toEqual(['Unfreeze', 'true']);
+    await snowflake.trigger('click');
+    expect(unfreeze).toHaveBeenCalledWith('s');
+  });
+
+  it('keeps its subsections frozen, with no snowflake of their own', async () => {
+    frozen.add('s1');
+    const w = await doMount({ ...section, children: [{ id: 's1', name: 'Part 2', cards: [] }] });
+    await w.get('[data-testid="section-0"] button').trigger('click');
+    expect(w.findAll('[data-testid="freeze"]').length).toBe(1);
+    expect(w.findAll('[data-testid="frozen"]').length).toBe(2);
+  });
+});
+
+describe('a section not frozen', () => {
+  it('freezes on its snowflake', async () => {
+    const w = await doMount();
+    const snowflake = w.get('[data-testid="freeze"]');
+    expect([snowflake.attributes('aria-label'), snowflake.attributes('aria-pressed'), w.find('[data-testid="frozen"]').exists()]).toEqual(['Freeze', 'false', false]);
+    await snowflake.trigger('click');
+    expect(freeze).toHaveBeenCalledWith('s');
+  });
+
+  it('is not frozen from the whole deck row', async () => {
+    const w = await mountSuspended(SectionTree, { props: { nodes: [section], path: [], whole: true } });
+    expect(w.findAll('[data-testid="section-0"] [data-testid="freeze"]').length).toBe(0);
   });
 });
 
@@ -311,6 +402,11 @@ async function doOpenKinds() {
   await w.get('[data-testid="kinds"]').trigger('click');
   await flushPromises();
   return w;
+}
+
+/** What the row's progress bar tells a screen reader. */
+function readBar(w: VueWrapper) {
+  return w.get('[data-testid="section-0"] [role="progressbar"]').attributes('aria-valuetext');
 }
 
 async function doStart(w: VueWrapper) {

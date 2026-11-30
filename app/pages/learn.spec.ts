@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { effectScope, nextTick } from 'vue';
 import Learn from './learn.vue';
 import type { DeckCard } from '@/utils/deck';
@@ -52,6 +52,20 @@ describe('the intro of a group with sections', () => {
       await doClick(w, 'next');
     }
     expect(seen).toEqual(['own', 'a1', 'aa1', 'b1']);
+  });
+
+  it('leaves out a frozen section and the sections under it', async () => {
+    const store = useStore();
+    store.deck.value = {
+      id: 'root', name: 'Root', cards: [{ id: 'o', f: 'own', b: 'own' }],
+      children: [
+        { id: 'a', name: 'A', cards: [{ id: 'a1', f: 'a1', b: 'a1' }], children: [{ id: 'aa', name: 'AA', cards: [{ id: 'aa1', f: 'aa1', b: 'aa1' }] }] },
+        { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1' }] },
+      ],
+    };
+    store.freeze('a');
+    onTestFinished(() => store.unfreeze('a'));
+    expect(await introPrompts(await doOpen(), 2)).toEqual(['own', 'b1']);
   });
 });
 

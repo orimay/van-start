@@ -65,3 +65,19 @@ describe('grey text', () => {
     expect(low.map(l => l.where)).toEqual([]);
   });
 });
+
+describe('the progress colours', () => {
+  const css = readFileSync('app/assets/main.css', 'utf8');
+  const colours = ['learned', 'started', 'frozen'].map(name => css.match(new RegExp(`--color-${name}: (oklch\\([^)]+\\));`))?.[1]);
+
+  it('share one lightness and chroma, told apart by hue alone', () => {
+    const parts = colours.map(c => c?.match(/oklch\(([\d.]+) ([\d.]+) [\d.]+\)/)?.slice(1, 3));
+    expect(new Set(parts.map(p => p?.join(' '))).size).toBe(1);
+    expect(parts[0]).toBeDefined();
+  });
+
+  it('stand out at 3:1 from the page in either theme', () => {
+    const low = colours.flatMap(c => [shade('stone-50'), shade('stone-950')].filter(bg => contrastOf(c!, bg) < 3).map(bg => `${c} on ${bg}`));
+    expect(low).toEqual([]);
+  });
+});

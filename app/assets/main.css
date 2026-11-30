@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Progress: learned, started, frozen. One lightness and chroma, told apart by hue. */
+@theme {
+  --color-learned: oklch(0.64 0.13 45);
+  --color-started: oklch(0.64 0.13 90);
+  --color-frozen: oklch(0.64 0.13 235);
+}
+
 :root {
   color-scheme: light dark;
 }

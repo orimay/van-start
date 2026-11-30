@@ -41,7 +41,8 @@ const pathKey = String(route.query.path ?? '');
 const path = pathKey === 'all' ? [] : pathKey.split('-').filter(Boolean).map(Number);
 const root = store.deck.value!;
 const node = nodeAt(root, path) ?? root;
-const sectionCards = cardsOf(node);
+/** The section's cards, those of frozen sections set aside. */
+const sectionCards = cardsOf(node).filter(c => !store.isCardFrozen(c.id));
 const pool = cardsOf(root).map(c => toStudyCard(c));
 const known = [...pool.filter(c => store.isLearned(c.id)), ...sectionCards].map(c => c.id);
 
@@ -57,9 +58,9 @@ const isStarted = (id: string) => !isDone(id) && stages.some(s => hasPassed(pass
 const NO_RECORD = { lapses: 0, difficulty: 0 };
 /** Cards with nothing left to learn: the rest join groups. */
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));
-const followingCards = following(cardsOf(root), sectionCards);
+const followingCards = following(cardsOf(root), sectionCards).filter(c => !store.isCardFrozen(c.id));
 /** Cards a group of this section can hold: its own, the following ones it is topped up with, and any a mix-up brings along. */
-const reachable = new Map(cardsOf(root).map(c => [c.id, c]));
+const reachable = new Map(cardsOf(root).filter(c => !store.isCardFrozen(c.id)).map(c => [c.id, c]));
 /** Cards linked to a mix-up: a group may hold them on top of its top-up. */
 const mixedUp = new Set(Object.keys(store.confusions.value));
 
