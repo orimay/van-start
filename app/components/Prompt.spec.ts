@@ -480,10 +480,10 @@ describe('the words with an affix', () => {
   ];
   const withDeck = (learned: string[] = []) => {
     const store = useStore();
-    const was = store.deck.value;
-    store.deck.value = { id: 'root', name: 'root', cards };
+    const was = [store.deck.value, store.library.value];
+    store.deck.value = store.library.value = { id: 'root', name: 'root', cards };
     store.learn(Object.fromEntries(learned.map(id => [id, 3])));
-    onTestFinished(() => { store.forgetLearning(learned); store.deck.value = was; });
+    onTestFinished(() => { store.forgetLearning(learned); [store.deck.value, store.library.value] = was; });
   };
   const words = (w: VueWrapper) => w.findAll('[data-testid="affix-word"]').map(e => e.text());
 

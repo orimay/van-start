@@ -6,6 +6,7 @@ import { CUSTOM_ID, emptyCustom } from '@/utils/custom';
 import { cardsOf, type DeckNode, isEarless, linkable } from '@/utils/deck';
 import { applyEdits, type Edits, noEdits } from '@/utils/edits';
 import { type KindSwitches, shownCards } from '@/utils/kinds';
+import { isOptional, learnedOutOfStudy, studiedCards, type TagSwitches } from '@/utils/tags';
 import { type Confusions, linked, unlinkedWithForms, withBases } from '@/utils/confusions';
 import { basesOf, buildIndex, familyOfWord } from '@/utils/links';
 import type { LexilizeCard } from '@/utils/lexilize';
@@ -48,6 +49,8 @@ export interface Settings {
   groupKinds?: Record<string, KindSwitches>;
   /** Learning a word again takes the words built on it along: the last choice made. */
   relearnDeep?: boolean;
+  /** Book, A2 list and derived cards: off leaves those cards out unless added to study one by one. */
+  tags?: TagSwitches;
 }
 
 /** FSRS state per card id, as stored (dates as ISO strings). */
@@ -71,10 +74,12 @@ const reviews = shallowRef<Reviews>({});
 const scores = shallowRef<Record<string, GameScores>>({});
 /** Learning games each unlearned card has passed, so another group skips them. */
 const passed = shallowRef<Record<string, string[]>>({});
+/** Optional cards the learner added to study. */
+const added = shallowRef<ReadonlySet<string>>(new Set());
 /** Cards the learner mixed up with each other. */
 const confusions = shallowRef<Confusions>({});
 /** The deck's cards by id and spelling, with what links to each. */
-const index = computed(() => buildIndex(deck.value ? linkable(deck.value) : []));
+const index = computed(() => buildIndex(library.value ? linkable(library.value) : []));
 const bases = computed(() => basesOf(index.value));
 /** The mix-ups, each one of forms carried to their bases. */
 const mixedUp = computed(() => withBases(confusions.value, bases.value));
@@ -86,7 +91,7 @@ const configured = shallowRef(false);
 let loading: Promise<void> | undefined;
 /** Prefixes, suffixes and sounds of the deck: they sit out the games played by ear. */
 const earless = computed(() => new Set(deck.value ? cardsOf(deck.value).filter(isEarless).map(c => c.id) : []));
-/** Course cards whose kind is switched off: learned ones keep their progress but are not reviewed. */
+/** Course cards switched off by kind or tag: learned ones keep their progress but are not reviewed. */
 const hidden = computed(() => {
   if (!library.value || !deck.value) return new Set<string>();
   const shown = new Set(cardsOf(deck.value).map(c => c.id));
@@ -122,7 +127,11 @@ async function load() {
   if (prefs) settings.value = { ...settings.value, ...prefs };
   settings.value = { ...settings.value, games: savedGames(settings.value.games) };
   configured.value = prefs !== undefined;
+  const studied = await get<string[]>('added');
   await loadDeck();
+  // Before cards were tagged every card was studied: the learned ones stay in.
+  if (studied) added.value = new Set(studied);
+  else saveAdded(new Set(learnedOutOfStudy(course.value!, settings.value.tags ?? {}, Object.keys(progress.value))));
   if (navigator.storage?.persist) void navigator.storage.persist();
 }
 
@@ -146,8 +155,14 @@ function compose() {
   const loose = custom.value.cards?.length ? [{ id: CUSTOM_ID, name: custom.value.name, cards: custom.value.cards }] : [];
   const own = [...loose, ...(custom.value.children ?? [])];
   library.value = { ...edited, children: [...(edited.children ?? []), ...own] };
-  const { kinds = {}, groupKinds = {} } = settings.value;
-  deck.value = shownCards({ ...edited, children: [...(edited.children ?? []), ...own.filter(n => cardsOf(n).length)] }, kinds, groupKinds);
+  const { kinds = {}, groupKinds = {}, tags = {} } = settings.value;
+  deck.value = studiedCards(shownCards({ ...edited, children: [...(edited.children ?? []), ...own.filter(n => cardsOf(n).length)] }, kinds, groupKinds), tags, added.value);
+}
+
+function saveAdded(next: ReadonlySet<string>) {
+  added.value = next;
+  void set('added', [...next]);
+  compose();
 }
 
 /** Removed cards lose their progress. */
@@ -271,8 +286,13 @@ export function useStore() {
     },
 
     isLearned: (id: string) => id in progress.value,
-    /** Its kind is switched off where it sits. */
+    /** Its kind or tag is switched off. */
     isHidden: (id: string) => hidden.value.has(id),
+    /** No tag switched on brings it in: it is studied only once added. */
+    isOptional: (id: string) => { const card = index.value.byId.get(id); return !!card && isOptional(card, settings.value.tags ?? {}); },
+    isAdded: (id: string) => added.value.has(id),
+    addToStudy: (id: string) => saveAdded(new Set([...added.value, id])),
+    removeFromStudy: (id: string) => saveAdded(new Set([...added.value].filter(other => other !== id))),
     isThrough,
     playedIn,
     /** Due in the game, or without one in any review game. */
@@ -286,7 +306,7 @@ export function useStore() {
       void set('settings', settings.value);
       configured.value = true;
       if (patch.language) void loadDeck();
-      else if (patch.kinds || patch.groupKinds) compose();
+      else if (patch.kinds || patch.groupKinds || patch.tags) compose();
     },
 
     /** Records one answer. In a game, the card moves along that game's schedule; without, it is learned and every review game starts or moves its schedule. */
@@ -351,7 +371,7 @@ export function useStore() {
     },
 
     exportProgress(): string {
-      return JSON.stringify({ progress: progress.value, reviews: reviews.value, passed: passed.value, reviewed: reviewLog.value, settings: settings.value, gameScores: scores.value, custom: custom.value, edits: edits.value, confusions: confusions.value });
+      return JSON.stringify({ progress: progress.value, reviews: reviews.value, passed: passed.value, reviewed: reviewLog.value, settings: settings.value, gameScores: scores.value, custom: custom.value, edits: edits.value, confusions: confusions.value, added: [...added.value] });
     },
 
     /** Puts a card's schedule in the game back as it was. */
@@ -391,7 +411,7 @@ export function useStore() {
     },
 
     importProgress(json: string) {
-      const data = JSON.parse(json) as { progress: Progress; reviews?: Reviews; passed?: Record<string, string[]>; reviewed?: ReviewLog; settings?: Settings; gameScores?: Record<string, GameScores>; custom?: DeckNode; edits?: Edits; confusions?: Confusions };
+      const data = JSON.parse(json) as { progress: Progress; reviews?: Reviews; passed?: Record<string, string[]>; reviewed?: ReviewLog; settings?: Settings; gameScores?: Record<string, GameScores>; custom?: DeckNode; edits?: Edits; confusions?: Confusions; added?: string[] };
       progress.value = data.progress;
       saveProgress();
       reviews.value = data.reviews ?? Object.fromEntries(REVIEW_GAMES.map(g => [g, { ...data.progress }]));
@@ -409,6 +429,7 @@ export function useStore() {
         void set('reviewed', reviewLog.value);
       }
       if (data.confusions) saveConfusions(data.confusions);
+      if (data.added) saveAdded(new Set(data.added));
       if (data.custom) this.saveCustom(data.custom);
       if (data.edits) this.saveEdits({ ...noEdits(), ...data.edits });
       if (data.settings) this.updateSettings(data.settings);

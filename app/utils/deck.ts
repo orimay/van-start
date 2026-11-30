@@ -1,5 +1,6 @@
 import { isAffix } from '@/utils/games';
 import type { Kind } from '@/utils/kinds';
+import type { Tag } from '@/utils/tags';
 
 export interface DeckCard {
   id: string;
@@ -35,6 +36,8 @@ export interface DeckCard {
   p?: Part;
   /** A word of several parts: the part of each `; ` group of its front, vroeg (рано; ранний). */
   ps?: Part[];
+  /** Where a course card comes from; the learner's own cards carry none. */
+  t?: Tag[];
 }
 
 export type Part = 'noun' | 'proper noun' | 'form of address' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'numeral' | 'preposition' | 'conjunction' | 'interjection' | 'phrase' | 'letter';

@@ -4,7 +4,7 @@ import { cardKey, exampleKey } from '@/utils/play';
 import { speak, speakExample } from '@/utils/speak';
 
 const sheet = useCardSheet();
-const { isLearned, confusions, unconfuse, familyOf, relearn, settings } = useStore();
+const { isLearned, confusions, unconfuse, familyOf, relearn, settings, isOptional, isAdded, addToStudy, removeFromStudy } = useStore();
 const layer = computed(() => sheet.layers.value.at(-1));
 const card = computed(() => layer.value && sheet.index.value.byId.get(layer.value.id));
 const study = computed(() => card.value && toStudyCard(card.value));
@@ -101,7 +101,11 @@ const { dragY, dragging, onDragStart } = useSheetDrag(body, () => sheet.close())
           <PlayButton class="btn-ghost px-2" aria-label="Play example" :sound="exampleKey(study)" @play="speakExample(study)" />
         </div>
         <div class="flex items-center gap-2">
-          <p class="flex-1 text-xs text-stone-500 dark:text-stone-400" data-testid="card-sheet-status" aria-live="polite">{{ root ? (card.with ? `Said only with ${card.with}, not studied` : 'Old word, not studied') : isLearned(card.id) ? 'Learned' : 'Not learned yet' }}</p>
+          <p class="flex-1 text-xs text-stone-500 dark:text-stone-400" data-testid="card-sheet-status" aria-live="polite">{{ root ? (card.with ? `Said only with ${card.with}, not studied` : 'Old word, not studied') : isOptional(card.id) && !isAdded(card.id) ? 'Optional, not studied' : isLearned(card.id) ? 'Learned' : 'Not learned yet' }}</p>
+          <template v-if="!root && !choosing && isOptional(card.id)">
+            <button v-if="isAdded(card.id)" type="button" class="btn-ghost px-2 py-1 text-sm" data-testid="card-sheet-study" @click="removeFromStudy(card.id)">Remove from study</button>
+            <button v-else type="button" class="btn-ghost px-2 py-1 text-sm" data-testid="card-sheet-study" @click="addToStudy(card.id)"><span aria-hidden="true">+</span> Add to study</button>
+          </template>
           <button v-if="!root && !choosing && (isLearned(card.id) || learnedFamily.length)" type="button" class="btn-ghost px-2 py-1 text-sm" data-testid="card-sheet-relearn" @click="onRelearn"><span aria-hidden="true">↺</span> Learn again</button>
         </div>
         <div v-if="choosing" role="group" aria-label="Learn again" class="flex flex-col gap-1 rounded-lg bg-stone-100 p-2 dark:bg-stone-800" data-testid="card-sheet-relearn-choices">

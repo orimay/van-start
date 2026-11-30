@@ -330,14 +330,17 @@ describe('saved progress', () => {
     store.pass('b', 'intro');
     store.saveScore('a', 'recall', { right: 3, wrong: 1 });
     store.confuse('a', 'b');
-    const kept = () => JSON.parse(JSON.stringify({ confusions: store.confusions.value, progress: store.progress.value, reviews: store.reviews.value, passed: store.passed.value, scores: store.scores.value, reviewLog: store.reviewLog.value, custom: store.custom.value, edits: store.edits.value }));
+    store.addToStudy('a');
+    const kept = () => JSON.parse(JSON.stringify({ confusions: store.confusions.value, progress: store.progress.value, reviews: store.reviews.value, passed: store.passed.value, scores: store.scores.value, reviewLog: store.reviewLog.value, custom: store.custom.value, edits: store.edits.value, added: store.isAdded('a') }));
     const before = kept();
     const json = store.exportProgress();
     store.forgetLearning(['a', 'b']);
     store.scores.value = {};
     store.unconfuse('a', 'b');
+    store.removeFromStudy('a');
     store.importProgress(json);
     expect(kept()).toEqual(before);
+    store.removeFromStudy('a');
   });
 });
 
@@ -372,6 +375,45 @@ describe('a kind switched off', () => {
     const store = useStore();
     store.updateSettings({ kinds: { sentence: false }, groupKinds: { [CUSTOM_ID]: { sentence: true } } });
     expect(shown()).toEqual(['word', 'sent']);
+  });
+});
+
+describe('an optional card', () => {
+  const later = () => new Date(Date.now() + 100 * 86_400_000);
+  beforeEach(() => {
+    const store = useStore();
+    store.saveCustom({ id: CUSTOM_ID, name: 'My cards', cards: [{ id: 'word', f: 'дом', b: 'het huis', t: ['book'] }, { id: 'form', f: 'дома', b: 'de huizen', t: ['derived'] }] });
+    for (const id of ['word', 'form']) store.rate(id, store.Rating.Good);
+  });
+  afterEach(() => {
+    const store = useStore();
+    store.removeFromStudy('form');
+    store.updateSettings({ tags: {} });
+    store.saveCustom(emptyCustom());
+  });
+  const shown = () => cardsOf(useStore().deck.value!).map(c => c.id).filter(id => ['word', 'form'].includes(id));
+
+  it('stays out of the deck and the reviews, its progress kept', () => {
+    const store = useStore();
+    expect([shown(), store.dueIn('recall', later()), store.isLearned('form'), store.isOptional('form'), store.isOptional('word')]).toEqual([['word'], ['word'], true, true, false]);
+  });
+
+  it('comes in once added to study, and goes once removed', () => {
+    const store = useStore();
+    store.addToStudy('form');
+    const added = [shown(), store.dueIn('recall', later()), store.isAdded('form')];
+    store.removeFromStudy('form');
+    expect([added, [shown(), store.isAdded('form')]]).toEqual([[['word', 'form'], ['word', 'form'], true], [['word'], false]]);
+  });
+
+  it('comes in with its tag switched on', () => {
+    const store = useStore();
+    store.updateSettings({ tags: { derived: true } });
+    expect([shown(), store.isOptional('form')]).toEqual([['word', 'form'], false]);
+  });
+
+  it('opens on a link while out of study', () => {
+    expect(useStore().index.value.byId.get('form')?.b).toBe('de huizen');
   });
 });
 

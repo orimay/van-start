@@ -220,3 +220,19 @@ describe('sentences and combinations', () => {
     expect([store.settings.value.groupKinds, w.find('[data-testid="kind-own-sentence"]').exists()]).toEqual([{ g1: { combination: false } }, false]);
   });
 });
+
+describe('card sources', () => {
+  afterEach(() => useStore().updateSettings({ tags: {} }));
+
+  it('study the book and the A2 list but not derived forms by default, and switch each', async () => {
+    const store = useStore();
+    await store.ready;
+    store.updateSettings({ tags: {} });
+    const w = await mountSuspended(Settings);
+    const readChecked = () => ['tag-book', 'tag-a2', 'tag-derived'].map(id => (w.get(`[data-testid="${id}"]`).element as HTMLInputElement).checked);
+    const before = readChecked();
+    await w.get('[data-testid="tag-a2"]').setValue(false);
+    await w.get('[data-testid="tag-derived"]').setValue(true);
+    expect([before, readChecked(), store.settings.value.tags]).toEqual([[true, true, false], [true, false, true], { a2: false, derived: true }]);
+  });
+});

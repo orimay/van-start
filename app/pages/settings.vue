@@ -7,6 +7,7 @@ import { readLexilize } from '@/utils/lexilize';
 import { exportLog, importLog } from '@/db/backup';
 import { sessions } from '@/db/sessions';
 import { type Kind, KINDS } from '@/utils/kinds';
+import { type Tag, TAG_DEFAULTS, TAGS } from '@/utils/tags';
 
 const store = useStore();
 await store.ready;
@@ -73,6 +74,14 @@ const KIND_TITLES: Record<Kind, [string, string]> = {
   sentence: ['Sentences', 'Example sentences and phrases that show a word in use.'],
   combination: ['Combinations', 'Series built by one rule, like a day with a part of the day.'],
 };
+const TAG_TITLES: Record<Tag, [string, string]> = {
+  book: ['Van Start book', 'Words from the course book.'],
+  a2: ['A2 word list', 'Words of the A2 exam list.'],
+  derived: ['Forms and extra words', 'Word forms, word parts and words that explain links, in neither the book nor the A2 list.'],
+};
+function setTag(tag: Tag, on: boolean) {
+  draft.value = { ...draft.value, tags: { ...draft.value.tags, [tag]: on } };
+}
 /** Groups with their own switch for the kind. */
 const ownGroups = (kind: Kind) => Object.values(draft.value.groupKinds ?? {}).filter(g => g[kind] !== undefined).length;
 function setKind(kind: Kind, on: boolean) {
@@ -160,6 +169,11 @@ watch(draft, value => store.updateSettings(value));
         </p>
       </template>
       <p class="-mt-1 text-xs text-stone-500 dark:text-stone-400">Off leaves those cards out of learning and review; what was learned comes back when on. A section can keep its own choice from its menu.</p>
+      <label v-for="tag in TAGS" :key="tag" class="flex items-center justify-between gap-2">
+        <span class="flex flex-col">{{ TAG_TITLES[tag][0] }}<span class="text-xs text-stone-500 dark:text-stone-400">{{ TAG_TITLES[tag][1] }}</span></span>
+        <input type="checkbox" class="h-5 w-5 accent-orange-600" :checked="draft.tags?.[tag] ?? TAG_DEFAULTS[tag]" :data-testid="`tag-${tag}`" @change="setTag(tag, ($event.target as HTMLInputElement).checked)" />
+      </label>
+      <p class="-mt-1 text-xs text-stone-500 dark:text-stone-400">A word comes in when any of its sources is on. Others open from links and can be added to study one by one.</p>
     </section>
     <section class="flex flex-col gap-2 rounded-2xl bg-white p-4 text-sm dark:bg-stone-900">
       <h2 class="font-semibold">Writing</h2>

@@ -10,7 +10,7 @@ import { linkable, toStudyCard, type DeckNode } from '@/utils/deck';
 import { basesOf, buildIndex, familyOfWord } from '@/utils/links';
 import { type Confusions, linked, unlinked } from '@/utils/confusions';
 
-const { deck, learned, settings } = vi.hoisted(() => ({ deck: { value: undefined as DeckNode | undefined }, learned: new Set<string>(), settings: { value: { language: 'en' } as { language: string; relearnDeep?: boolean } } }));
+const { deck, learned, added, settings } = vi.hoisted(() => ({ deck: { value: undefined as DeckNode | undefined }, learned: new Set<string>(), added: new Set<string>(), settings: { value: { language: 'en' } as { language: string; relearnDeep?: boolean } } }));
 mockNuxtImport('useStore', () => () => {
   const index = buildIndex(deck.value ? linkable(deck.value) : []);
   const familyOf = (id: string) => familyOfWord(index, basesOf(index), id);
@@ -26,6 +26,11 @@ mockNuxtImport('useStore', () => () => {
       relearned.value++;
     },
     settings,
+    // A word built on another is optional here: no tag switched on brings it in.
+    isOptional: (id: string) => id === 'koper',
+    isAdded: (id: string) => studied.value >= 0 && added.has(id),
+    addToStudy: (id: string) => (added.add(id), studied.value++),
+    removeFromStudy: (id: string) => (added.delete(id), studied.value++),
     confusions: mixUps,
     confuse: (a: string, b: string) => (mixUps.value = linked(mixUps.value, a, b)),
     unconfuse: (a: string, b: string) => (mixUps.value = unlinked(mixUps.value, a, b)),
@@ -33,6 +38,7 @@ mockNuxtImport('useStore', () => () => {
 });
 const mixUps = shallowRef<Confusions>({});
 const relearned = shallowRef(0);
+const studied = shallowRef(0);
 
 const cards = [
   { id: 'ver', f: 'пере-, изменение; прочь, от-', b: 'ver-', xb: 'verkopen, verhuizen' },
@@ -77,6 +83,7 @@ vi.stubGlobal('history', {
 afterEach(async () => {
   await doCloseAll();
   learned.clear();
+  added.clear();
   mixUps.value = {};
   settings.value = { language: 'en' };
 });
@@ -337,6 +344,27 @@ describe('a word learned again', () => {
   });
 });
 
+describe('a sheet on an optional word', () => {
+  it('says it is not studied and adds it to study on ask', async () => {
+    const w = await doOpenKoper();
+    const before = [readSheet(w).status, readStudyButton(w)];
+    await w.get('[data-testid="card-sheet-study"]').trigger('click');
+    expect([before, [readSheet(w).status, readStudyButton(w)], added.has('koper')]).toEqual([['Optional, not studied', '+ Add to study'], ['Not learned yet', 'Remove from study'], true]);
+  });
+
+  it('takes it back out of study on ask', async () => {
+    added.add('koper');
+    const w = await doOpenKoper();
+    await w.get('[data-testid="card-sheet-study"]').trigger('click');
+    expect([readSheet(w).status, readStudyButton(w), added.has('koper')]).toEqual(['Optional, not studied', '+ Add to study', false]);
+  });
+
+  it('is the only kind of word offered to add or take out', async () => {
+    const w = await doOpenKopen();
+    expect(readStudyButton(w)).toBeUndefined();
+  });
+});
+
 // declarative helpers
 
 async function doMount(id: string, secret = false) {
@@ -350,6 +378,18 @@ async function doMountAnswer(id: string, hidden = false) {
 }
 
 const findPanel = (w: VueWrapper) => w.get('[data-testid="card-sheet"]');
+
+/** The sheet on koper, reached from kopen through the words built on it. */
+async function doOpenKoper() {
+  const w = await doOpenKopen();
+  await doOpenDerived(w, 'de koper');
+  return w;
+}
+
+const readStudyButton = (w: VueWrapper) => {
+  const button = w.find('[data-testid="card-sheet-study"]');
+  return button.exists() ? button.text() : undefined;
+};
 
 /** The kopen sheet, its panel 400px tall. */
 async function doOpenKopen() {

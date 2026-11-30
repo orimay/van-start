@@ -59,17 +59,6 @@ describe('learning', () => {
 });
 
 describe('a card mixed up with another', () => {
-  /** The deck the mix-up sheet searches, holding the session's cards. */
-  function givenDeck(list: StudyCard[]) {
-    const { deck, unconfuse, confusions } = useStore();
-    const was = deck.value;
-    deck.value = { id: 'root', name: 'root', cards: list.map(c => ({ id: c.id, f: c.prompt, b: c.answer })) };
-    onTestFinished(() => {
-      deck.value = was;
-      for (const [a, others] of Object.entries(confusions.value)) for (const b of others) unconfuse(a, b);
-    });
-  }
-
   it('stays on the card, Remembered off while the mix-up picked on it stands', async () => {
     givenDeck(cards(6));
     const w = await doMount({ cards: cards(6), stages: ['recall'] });
@@ -298,17 +287,6 @@ describe('a card mixed up with another', () => {
 
 describe('a typed answer that is another word', () => {
   const words = (...answers: string[]): StudyCard[] => [{ id: 'c0', prompt: 'p0', answer: 'a0', nl: 'a0' }, ...answers.map((answer, i) => ({ id: `c${i + 1}`, prompt: `p${i + 1}`, answer, nl: answer }))];
-
-  /** The deck the typed answer is looked up in. */
-  function givenDeck(list: StudyCard[]) {
-    const { deck, unconfuse, confusions } = useStore();
-    const was = deck.value;
-    deck.value = { id: 'root', name: 'root', cards: list.map(c => ({ id: c.id, f: c.prompt, b: c.answer })) };
-    onTestFinished(() => {
-      deck.value = was;
-      for (const [a, others] of Object.entries(confusions.value)) for (const b of others) unconfuse(a, b);
-    });
-  }
 
   async function doMountTyping(list: StudyCard[]) {
     givenDeck(list);
@@ -1283,14 +1261,6 @@ describe('dictation', () => {
     const hart: StudyCard = { id: 'h', prompt: 'сердце', answer: 'het hart', nl: 'het hart' };
     const hard: StudyCard = { id: 'hd', prompt: 'твёрдый', answer: 'hard', nl: 'hard' };
     const allebei: StudyCard = { id: 'ab', prompt: 'оба', answer: 'allebei', nl: 'allebei' };
-    /** The deck the typed spelling is looked up in. */
-    function givenDeck(list: StudyCard[]) {
-      const { deck } = useStore();
-      const was = deck.value;
-      deck.value = { id: 'root', name: 'root', cards: list.map(c => ({ id: c.id, f: c.prompt, b: c.answer })) };
-      onTestFinished(() => { deck.value = was; });
-    }
-
     /** The words the learner knows already. */
     function givenLearned(ids: string[]) {
       const store = useStore();
@@ -2765,6 +2735,17 @@ async function doEnter() {
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await nextTick();
   await nextTick();
+}
+
+/** The deck and library holding the session's cards, where answers, spellings and mix-ups are looked up. */
+function givenDeck(list: StudyCard[]) {
+  const { deck, library, unconfuse, confusions } = useStore();
+  const was = [deck.value, library.value];
+  deck.value = library.value = { id: 'root', name: 'root', cards: list.map(c => ({ id: c.id, f: c.prompt, b: c.answer })) };
+  onTestFinished(() => {
+    [deck.value, library.value] = was;
+    for (const [a, others] of Object.entries(confusions.value)) for (const b of others) unconfuse(a, b);
+  });
 }
 
 function promptOf(w: VueWrapper) {
