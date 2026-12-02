@@ -96,3 +96,13 @@ describe('a gloss in a note', () => {
     });
   }
 });
+
+describe('a translated note item', () => {
+  for (const lang of ['en', 'es', 'pt', 'tr', 'ro']) {
+    it(`sets an example apart with a hyphen, the Russian long dash left to ru, in ${lang}`, () => {
+      const rows: Record<string, Row> = JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
+      const dashed = cardsOf(deck).flatMap(c => items(rows[c.id]?.[3]).filter(i => i.includes(' — ')).map(i => `${c.b}: ${i}`));
+      expect(dashed).toEqual([]);
+    });
+  }
+});

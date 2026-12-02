@@ -21,7 +21,7 @@ const confusables = (card: Card) => new Set((card.n ?? '').split('\n')[0]!.split
 
 // Pairs whose shared word means one thing apart from the context the front already gives
 const DIFFERENT = new Set([
-  'hij|is', 'is|ze', 'is|zij', 'ha|over', 'de verzorger|die',
+  'ha|over', 'de verzorger|die',
 ]);
 
 // Pairs learners mix up though their fronts differ: one Russian word covers both

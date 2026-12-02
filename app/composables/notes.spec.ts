@@ -21,10 +21,10 @@ const overlayCards = (lang: string) =>
 
 // each language writes "literally" one way, with its own quotes
 const LITERALLY: Record<string, { marker: RegExp; form: RegExp }> = {
-  en: { marker: /\blit\.|\bliterally\b|word for word/g, form: /literally "[^"]+"/g },
-  es: { marker: /\blit\.|\bliteralmente\b/g, form: /literalmente "[^"]+"/g },
-  pt: { marker: /\blit\.|\bliteralmente\b|ao pé da letra/g, form: /literalmente "[^"]+"/g },
-  tr: { marker: /kelimesi kelimesine/g, form: /kelimesi kelimesine "[^"]+"/g },
+  en: { marker: /\blit\.|\bliterally\b|word for word/g, form: /literally “[^”]+”/g },
+  es: { marker: /\blit\.|\bliteralmente\b/g, form: /literalmente «[^»]+»/g },
+  pt: { marker: /\blit\.|\bliteralmente\b|ao pé da letra/g, form: /literalmente “[^”]+”/g },
+  tr: { marker: /kelimesi kelimesine/g, form: /kelimesi kelimesine “[^”]+”/g },
   ro: { marker: /\blit\.|\bliteral\b/g, form: /literal „[^”]+”/g },
 };
 

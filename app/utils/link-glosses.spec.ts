@@ -23,8 +23,6 @@ const REVIEWED: Record<string, string> = {
   'het liefst → het liefste': 'variant spelling, same meaning',
   'het liefste → het liefst': 'variant spelling, same meaning',
   'de timmerlieden → de timmerman': 'the gloss marks the plural irregular',
-  'dit → dat': 'the gloss sets near against far',
-  'dat → dit': 'the gloss sets near against far',
   'inmiddels → middel': 'etymology: middel meant "middle"',
   'aanstaande → aanstaan': 'the old sense "to be imminent" lives on only in the participle',
 };

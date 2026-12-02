@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-interface Card { id: string; b: string; nb?: string; nx?: string }
+interface Card { id: string; b: string; xb?: string; xf?: string; nb?: string; nx?: string }
 interface Node { cards?: Card[]; children?: Node[] }
 type Row = [string, string?, string?, string?, string?];
 const deck: Node = JSON.parse(readFileSync('public/deck.json', 'utf8'));
@@ -27,6 +27,21 @@ describe("a card's Dutch examples", () => {
     it(`are translated line by line in ${lang}`, () => {
       const rows: Record<string, Row> = JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
       expect(untranslated(c => rows[c.id]?.[4])).toEqual([]);
+    });
+  }
+});
+
+describe("a card's example sentence", () => {
+  const sentences = cardsOf(deck).filter(c => c.xb);
+
+  it('is translated in Russian', () => {
+    expect(sentences.filter(c => !c.xf?.trim()).map(c => c.b)).toEqual([]);
+  });
+
+  for (const lang of ['en', 'es', 'pt', 'tr', 'ro']) {
+    it(`is translated in ${lang}`, () => {
+      const rows: Record<string, Row> = JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
+      expect(sentences.filter(c => !rows[c.id]?.[1]?.trim()).map(c => c.b)).toEqual([]);
     });
   }
 });

@@ -32,10 +32,13 @@ describe('the migration screen', () => {
 
   it('installs a waiting app update on reload', async () => {
     const postMessage = vi.fn();
+    const reload = vi.fn();
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ waiting: { postMessage } }) } });
+    vi.stubGlobal('location', { reload });
     showMigrationProgress().fail(new Error('boom'));
     (document.querySelector('[data-testid="migration"] button') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
     vi.unstubAllGlobals();
   });
 
