@@ -25,6 +25,7 @@ const REVIEWED: Record<string, string> = {
   'de timmerlieden → de timmerman': 'the gloss marks the plural irregular',
   'inmiddels → middel': 'etymology: middel meant "middle"',
   'aanstaande → aanstaan': 'the old sense "to be imminent" lives on only in the participle',
+  'matig → de maat': 'the sense "measure" lives in the note of de maat, not its glosses',
 };
 
 /** `card → linked word` for every linked gloss sharing no stem with the front of the card it links to. */
