@@ -51,6 +51,11 @@ describe('a reference in a note', () => {
     expect(links('уменьш. от: de kopen (круг)')).toEqual([]);
   });
 
+  // het koren (зерно) has no card; de koren is the plural of het koor.
+  it('leaves a noun named with its article as text when only a card of the other article spells it', () => {
+    expect(links('от: vol (полный) + het boeken (зерно)')).toEqual([]);
+  });
+
   it('reads labels in every language, a gender mark before them', () => {
     expect(links('pl. m. plural de: het boek')).toEqual([['het boek', 'boek']]);
     expect(links('kökü: kopen (almak)')).toEqual([['kopen', 'kopen']]);

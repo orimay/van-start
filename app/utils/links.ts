@@ -56,8 +56,8 @@ function partsOf(list: string): string[] {
 
 function resolve(index: CardIndex, dutch: string, gloss: string | undefined, self: string | undefined) {
   const bare = dutch.replace(ARTICLE, '');
-  // The spelling as written wins; another article only when no card has it, and none only for an articleless word.
-  const candidates = [dutch, ...(bare === dutch ? [bare] : []), `de ${bare}`, `het ${bare}`].map(k => index.bySide.get(key(k))).find(Boolean)?.filter(c => c.id !== self);
+  // An article as written is part of the word; an articleless word may name a noun of either article.
+  const candidates = [dutch, ...(bare === dutch ? [`de ${bare}`, `het ${bare}`] : [])].map(k => index.bySide.get(key(k))).find(Boolean)?.filter(c => c.id !== self);
   if (!candidates?.length) return undefined;
   const g = gloss?.toLowerCase();
   if (!g) return candidates[0]!.id;

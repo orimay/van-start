@@ -19,6 +19,11 @@ function untranslated(nx: (c: Card) => string | undefined): string[] {
 }
 
 describe("a card's Dutch examples", () => {
+  // The answer side shows the example sentence and these lines together.
+  it('never repeat its example sentence', () => {
+    expect(examples.filter(c => c.nb!.split('\n').some(line => line.trim() === c.xb?.trim())).map(c => c.b)).toEqual([]);
+  });
+
   it('are translated line by line in Russian', () => {
     expect(untranslated(c => c.nx)).toEqual([]);
   });
