@@ -23,3 +23,10 @@ describe('an example translation', () => {
     expect(alike).toEqual([]);
   });
 });
+
+describe('an extra example translation', () => {
+  it.each(LANGS)('exists in %s only where the Russian card has one', (lang) => {
+    const examples = examplesIn(lang);
+    expect(deck.filter(card => examples(card) && !card.nx).map(card => card.b)).toEqual([]);
+  });
+});
