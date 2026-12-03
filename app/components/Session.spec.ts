@@ -300,6 +300,19 @@ describe('a typed answer that is another word', () => {
     expect(useStore().confusions.value.c0).toEqual(['c1']);
   });
 
+  it('is taken for a switched-off word too, missed but kept out of the session', async () => {
+    const list = words('terug', 'weg');
+    givenDeck(list, ['c1']);
+    const w = await doMount({ cards: list.slice(0, 1), pool: list.filter(c => c.id !== 'c1'), stages: ['type'] });
+    await doType(w, 'input', 'terug');
+    expect(useStore().confusions.value.c0).toEqual(['c1']);
+    await doClick(w, 'try-again');
+    await doType(w, 'input', 'a0');
+    await doClick(w, 'submit');
+    expect(w.emitted('answer')).toContainEqual(['c1', 'type', false]);
+    expect(promptOf(w)).not.toBe('p1');
+  });
+
   it('counts symbols', async () => {
     const w = await doMountTyping(words('terug', 'terug-'));
     await doType(w, 'input', 'terug-');
@@ -322,6 +335,16 @@ describe('a typed answer that is another word', () => {
     ensureHas(w, 'mixed-before', false);
     await doClick(w, 'show-answer');
     expect(readMixedBefore(w)).toEqual(['weg']);
+  });
+
+  it('says a word it was mixed up with before is switched off', async () => {
+    const list = words('terug', 'weg');
+    givenDeck(list, ['c2']);
+    const w = await doMount({ cards: list.slice(0, 1), pool: list.filter(c => c.id !== 'c2'), stages: ['type'] });
+    useStore().confuse('c0', 'c2');
+    await doType(w, 'input', 'xyz');
+    await doClick(w, 'show-answer');
+    expect(readMixedBefore(w)).toEqual(['weg off']);
   });
 
   it('is also a word linked in the card sheet once the answer shows', async () => {
@@ -2737,11 +2760,13 @@ async function doEnter() {
   await nextTick();
 }
 
-/** The deck and library holding the session's cards, where answers, spellings and mix-ups are looked up. */
-function givenDeck(list: StudyCard[]) {
+/** The deck and library holding the session's cards, where answers, spellings and mix-ups are looked up; `off` ids sit in the library alone, switched off. */
+function givenDeck(list: StudyCard[], off: string[] = []) {
   const { deck, library, unconfuse, confusions } = useStore();
   const was = [deck.value, library.value];
-  deck.value = library.value = { id: 'root', name: 'root', cards: list.map(c => ({ id: c.id, f: c.prompt, b: c.answer })) };
+  const all = list.map(c => ({ id: c.id, f: c.prompt, b: c.answer }));
+  library.value = { id: 'root', name: 'root', cards: all };
+  deck.value = { id: 'root', name: 'root', cards: all.filter(c => !off.includes(c.id)) };
   onTestFinished(() => {
     [deck.value, library.value] = was;
     for (const [a, others] of Object.entries(confusions.value)) for (const b of others) unconfuse(a, b);

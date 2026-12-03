@@ -14,11 +14,13 @@ const cards = [
 ];
 
 beforeEach(() => {
-  const { deck, confusions, unconfuse } = useStore();
-  const was = deck.value;
-  deck.value = { id: 'root', name: 'root', cards };
+  const { deck, library, confusions, unconfuse } = useStore();
+  const was = [deck.value, library.value] as const;
+  library.value = { id: 'root', name: 'root', cards };
+  // The camp is switched off: in the library, out of the deck.
+  deck.value = { id: 'root', name: 'root', cards: cards.filter(c => c.id !== 'kamp') };
   onTestFinished(() => {
-    deck.value = was;
+    [deck.value, library.value] = was;
     for (const [a, others] of Object.entries(confusions.value)) for (const b of others) unconfuse(a, b);
   });
 });
@@ -45,6 +47,18 @@ describe('the mix-up sheet', () => {
     using w = await doMount('koken');
     await doSearch(w, 'slaap');
     expect(optionsOf(w)).toEqual(['de slaapkamer']);
+  });
+
+  it('finds a switched-off card, and says it is off', async () => {
+    using w = await doMount('kamer');
+    await doSearch(w, 'лагерь');
+    expect(readOffs(w)).toEqual([['het kamp', true]]);
+  });
+
+  it('says nothing of a card switched on', async () => {
+    using w = await doMount('kamer');
+    await doSearch(w, 'вари');
+    expect(readOffs(w)).toEqual([['koken', false]]);
   });
 
   it('leaves out the card itself', async () => {
@@ -194,6 +208,11 @@ function optionsOf(w: VueWrapper) {
 /** Each option's word, with a tick when it is linked. */
 function readOptions(w: VueWrapper) {
   return w.findAll('[data-testid="mix-up-option"]').map(o => `${o.get('[data-testid="mix-up-word"]').text()}${o.attributes('aria-pressed') === 'true' ? ' ✓' : ''}`);
+}
+
+/** Each option's word, and whether it says it is switched off. */
+function readOffs(w: VueWrapper) {
+  return w.findAll('[data-testid="mix-up-option"]').map(o => [o.get('[data-testid="mix-up-word"]').text(), o.find('[data-testid="mix-up-off"]').exists()]);
 }
 
 /** Each section's header, then its options read as by `readOptions`. */

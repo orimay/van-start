@@ -10,12 +10,14 @@ import { linkable, toStudyCard, type DeckNode } from '@/utils/deck';
 import { basesOf, buildIndex, familyOfWord } from '@/utils/links';
 import { type Confusions, linked, unlinked } from '@/utils/confusions';
 
-const { deck, learned, added, settings } = vi.hoisted(() => ({ deck: { value: undefined as DeckNode | undefined }, learned: new Set<string>(), added: new Set<string>(), settings: { value: { language: 'en' } as { language: string; relearnDeep?: boolean } } }));
+const { deck, learned, added, hidden, settings } = vi.hoisted(() => ({ deck: { value: undefined as DeckNode | undefined }, learned: new Set<string>(), added: new Set<string>(), hidden: new Set<string>(), settings: { value: { language: 'en' } as { language: string; relearnDeep?: boolean } } }));
 mockNuxtImport('useStore', () => () => {
   const index = buildIndex(deck.value ? linkable(deck.value) : []);
   const familyOf = (id: string) => familyOfWord(index, basesOf(index), id);
   return {
     deck,
+    library: deck,
+    isHidden: (id: string) => hidden.has(id),
     index: { value: index },
     // Reads `relearned` so the sheet re-renders once a word is learned again.
     isLearned: (id: string) => relearned.value >= 0 && learned.has(id),
@@ -84,6 +86,7 @@ afterEach(async () => {
   await doCloseAll();
   learned.clear();
   added.clear();
+  hidden.clear();
   mixUps.value = {};
   settings.value = { language: 'en' };
 });
@@ -265,6 +268,13 @@ describe('a word mixed up with this one', () => {
     mixUps.value = linked({}, 'kopen', 'koper');
     const w = await doOpenKopen();
     expect(readSheet(w).mixedUp).toEqual(['de koper покупатель']);
+  });
+
+  it('says when it is switched off', async () => {
+    hidden.add('koper');
+    mixUps.value = linked({}, 'kopen', 'koper');
+    const w = await doOpenKopen();
+    expect(readSheet(w).mixedUp).toEqual(['de koper покупатель off']);
   });
 
   it('opens on a tap', async () => {

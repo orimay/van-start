@@ -8,13 +8,13 @@ const { index } = useCardSheet();
 const words = computed(() =>
   (store.confusions.value[props.id] ?? [])
     .filter(other => !props.except.includes(other))
-    .map(other => index.value.byId.get(other)?.b ?? other)
+    .map(other => ({ id: other, word: index.value.byId.get(other)?.b ?? other, off: store.isHidden(other) }))
     .reverse(),
 );
 </script>
 
 <template>
   <ul v-if="words.length" class="flex flex-col text-sm text-stone-500 dark:text-stone-400" aria-label="Mixed up before" data-testid="mixed-before">
-    <li v-for="word in words" :key="word" class="max-w-40 truncate">{{ word }}</li>
+    <li v-for="{ id, word, off } in words" :key="id" class="max-w-40 truncate">{{ word }}<span v-if="off" class="text-xs"> off</span></li>
   </ul>
 </template>

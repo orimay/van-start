@@ -1,23 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cardsOf, linkable, type DeckNode } from './deck';
+import { AMBIGUOUS, wordOf } from '../../tests/ambiguous';
+import { cardsOf, linkable, type DeckCard, type DeckNode } from './deck';
 import { buildIndex, linkSegments } from './links';
 
 const deck = JSON.parse(readFileSync('public/deck.json', 'utf8')) as DeckNode;
 const cards = cardsOf(deck);
 const index = buildIndex(linkable(deck));
-
-const STOP = new Set('и в на с к от по для до за о у не а же ли то что как это без старое здесь смысл значение'.split(' '));
-/** The 4-letter stems of a text's Russian words: `руководить` and `руководство` share `руко`. */
-const stemsOf = (text: string) => new Set((text.toLowerCase().replace(/ё/g, 'е').match(/[а-я]+/g) ?? []).filter(w => w.length > 1 && !STOP.has(w)).map(w => w.slice(0, 4)));
+const LANGS = ['ru', 'en', 'es', 'pt', 'tr', 'ro'] as const;
+const overlays = Object.fromEntries(LANGS.filter(lang => lang !== 'ru').map(lang => [lang,
+  (JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')) as { cards: Record<string, string[]> }).cards]));
+const frontIn = (lang: string, card: DeckCard) => (lang === 'ru' ? card.f : overlays[lang]![card.id]![0]!);
+const noteIn = (lang: string, card: DeckCard) => (lang === 'ru' ? card.n : overlays[lang]![card.id]![3]) ?? '';
 
 /** Glosses that rightly say what no sense on the linked card says, each with the reason. */
 const REVIEWED: Record<string, string> = {
   'welkom → wel': 'etymology: wel is "well" in the old sense',
   'makkelijk → gemakkelijk': 'the gloss says how the word was clipped, not what it means',
   'de echtgenoot → echt': 'etymology: echt meant "marriage"',
-  'geleden → lijden': 'etymology: lijden meant "to pass"',
-  'de schoonheid → schoon': 'the old sense "beautiful" lives on only in the compound',
   'doorverwijzen → door': 'the prefix sense "further", not the preposition',
   'hardop → op': 'op adds no sense of its own',
   'het liefst → het liefste': 'variant spelling, same meaning',
@@ -26,19 +26,69 @@ const REVIEWED: Record<string, string> = {
   'inmiddels → middel': 'etymology: middel meant "middle"',
   'aanstaande → aanstaan': 'the old sense "to be imminent" lives on only in the participle',
   'matig → de maat': 'the sense "measure" lives in the note of de maat, not its glosses',
+  'wat vervelend → wat': 'exclamative wat is "how", a sense only the phrase has',
+  'thuis → te': 'etymology: te meant "at"',
+  'middelbaar → het middel': 'etymology: middel meant "middle"',
+  'de middelvinger → het middel': 'etymology: middel meant "middle"',
+  'de reis → de reizen': 'the gloss explains the s → z spelling',
+  'het regent → regenen': 'a weather verb reads only as its clause',
+  'regenachtig → regenen': 'a weather verb reads only as its clause',
+  'het regende → regenen': 'a weather verb reads only as its clause',
+  'het geld → gelden': 'etymology: gelden meant "to pay"',
+  'de visboer → de boer': 'boer means "seller" only in compounds',
+  'het gerecht → richten': 'etymology: richten meant "to prepare"',
+  'weg → de weg': 'etymology: "on the way", so "away"',
 };
 
-/** `card → linked word` for every linked gloss sharing no stem with the front of the card it links to. */
-function strayGlosses() {
-  return cards.flatMap(card => (card.n ?? '').split('\n').flatMap(line => line.replace(/^!/, '').split('; '))
-    .flatMap(item => linkSegments(item, index, card.id))
-    .filter(segment => segment.link && segment.gloss)
-    .filter(({ link, gloss }) => {
-      const front = stemsOf(index.byId.get(link!)!.f);
-      const stems = stemsOf(gloss!);
-      return stems.size > 0 && ![...stems].some(stem => front.has(stem));
-    })
-    .map(({ text }) => `${card.b} → ${text.trim()}`));
+/** A gloss that tells where the word came from or how it is used here, not one of its senses. */
+const ORIGIN = /^(старое|сокращено|здесь|old|shortened|here|antig|acortado|encurtado|aquí|aqui|eski|kısalt|burada|vechi|scurtat|aici)/;
+
+const normal = (text: string) => text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').replace(/^[ .!?]+|[ .!?]+$/g, '');
+const unbracketed = (text: string) => text.replace(/\s*\([^)]*\)/g, '');
+const piecesOf = (text: string) => text.split(/[;,]/).map(normal).filter(Boolean);
+/** Every wording a gloss may take from a front: the front, each sense with or without its hint, and each word of them. */
+function wordingsOf(front: string) {
+  const unlabelled = front.replace(/:[^;]*/g, '');
+  return new Set([
+    normal(front),
+    ...front.split(';').flatMap(sense => [normal(sense), normal(unbracketed(sense))]),
+    ...[...unlabelled.matchAll(/\(([^)]*)\)/g)].flatMap(([, hint]) => piecesOf(hint!)),
+    ...piecesOf(unbracketed(unlabelled)),
+    ...piecesOf(unlabelled.replace(/[()]/g, '')),
+  ]);
+}
+/** Each piece of the gloss is a wording of the front, or one with a word more or less: `интересный` fits `интересный (о книге)`. */
+function takesFrom(gloss: string, front: string) {
+  const wordings = [...wordingsOf(front)];
+  const fits = (piece: string) => wordings.some(w => w === piece || piece.startsWith(`${w} `) || w.startsWith(`${piece} `));
+  return wordings.includes(normal(gloss)) || piecesOf(gloss).every(fits);
+}
+/** The front's words with their hints dropped. */
+const headsOf = (front: string) => front.replace(/:[^;]*/g, '').split(/[;,](?![^(]*\))/).map(sense => sense.replace(/\s*\(.*$/, '').trim()).filter(Boolean);
+
+const byWord = Map.groupBy(cards, card => card.b.toLowerCase());
+/** Every `word (gloss)` in a note whose word has a card: `от: komen (приходить) + -end (-ющий)`. */
+function linkedGlosses(lang: string) {
+  return cards.flatMap(card => noteIn(lang, card).split('\n').flatMap(line => line.replace(/^!/, '').split('; '))
+    .map(item => item.includes(': ') ? item.slice(item.indexOf(': ') + 2) : item)
+    .flatMap(body => body.split(/ \+ | = |, (?![^()]*\))| \/ /))
+    .flatMap((part) => {
+      const [, word, gloss] = /^((?:de |het )?\S.*?) \(([^()]*)\)$/.exec(part.trim()) ?? [];
+      if (!word || !gloss) return [];
+      const spelled = word.toLowerCase();
+      const linked = [spelled, ...(/^(de|het) /.test(spelled) ? [] : [`de ${spelled}`, `het ${spelled}`])]
+        .flatMap(b => byWord.get(b) ?? []).filter(other => other.id !== card.id);
+      return linked.length ? [{ hit: `${card.b} → ${word}`, gloss, linked }] : [];
+    }));
+}
+
+/** `card → linked word` for every gloss in a language that no front of the card it links to says. */
+function strayGlosses(lang: string) {
+  return linkedGlosses(lang)
+    .filter(({ gloss, linked }) => !ORIGIN.test(gloss.toLowerCase()) && !linked.some(card => takesFrom(gloss, frontIn(lang, card))))
+    // An ambiguous word keeps its hint in a gloss, worded for the card at hand.
+    .filter(({ linked }) => !linked.some(card => headsOf(frontIn(lang, card)).some(head => wordOf(head) in AMBIGUOUS[lang]!)))
+    .map(({ hit, gloss }) => `${hit} (${gloss})`);
 }
 
 /** `card → word` for every bare linked word that both a de and a het card spell: `pad` reads as de pad (жаба), never het pad (тропинка). */
@@ -57,14 +107,15 @@ describe('a linked word', () => {
   });
 });
 
-describe('a linked gloss', () => {
-  const stray = strayGlosses();
-
-  it('shares a sense with the card it links to, unless reviewed', () => {
-    expect(stray.filter(hit => !(hit in REVIEWED))).toEqual([]);
+describe.each(LANGS)('a linked gloss in %s', (lang) => {
+  it('takes its words from the card it links to, unless reviewed', () => {
+    expect(strayGlosses(lang).filter(stray => !(stray.slice(0, stray.lastIndexOf(' (')) in REVIEWED))).toEqual([]);
   });
+});
 
-  it('keeps no reviewed exception the deck no longer has', () => {
-    expect(Object.keys(REVIEWED).filter(hit => !stray.includes(hit))).toEqual([]);
+describe('a reviewed linked gloss', () => {
+  it('is still in the deck', () => {
+    const strays = new Set(LANGS.flatMap(strayGlosses).map(stray => stray.slice(0, stray.lastIndexOf(' ('))));
+    expect(Object.keys(REVIEWED).filter(hit => !strays.has(hit))).toEqual([]);
   });
 });

@@ -21,6 +21,8 @@ beforeEach(async () => {
   store.progress.value = {};
   store.reviews.value = {};
   store.deck.value = { id: 'root', name: 'Root', children: [{ id: 's', name: 'Section', cards: structuredClone(cards) }] };
+  // Mix-ups are searched in the library.
+  store.library.value = store.deck.value;
   store.scores.value = {};
   store.updateSettings({ groupSize: 5, games: ['match', 'choice', 'recallNative', 'recall', 'type'] });
 });

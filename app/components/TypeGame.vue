@@ -72,7 +72,8 @@ const mixedWords = computed(() => mixedHere.value.map(id => index.value.byId.get
 
 /** Another card's answer typed: one written exactly so is taken for it; several leave the learner to say which. */
 function lookForMixUp(text: string) {
-  const cards = store.deck.value ? cardsOf(store.deck.value) : [];
+  // Switched-off cards too: the mix-up counts, though they stay out of the games.
+  const cards = store.library.value ? cardsOf(store.library.value) : [];
   const dutch = index.value.byId.get(props.card.id)?.b === props.card.answer;
   const found = typedAs(text, cards.filter(c => c.id !== props.card.id && !mixedHere.value.includes(c.id)), c => (dutch ? c.b : c.f), leniency());
   if (found.length === 1) {
