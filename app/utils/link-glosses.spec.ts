@@ -28,6 +28,7 @@ const REVIEWED: Record<string, string> = {
   'matig → de maat': 'the sense "measure" lives in the note of de maat, not its glosses',
   'wat vervelend → wat': 'exclamative wat is "how", a sense only the phrase has',
   'thuis → te': 'etymology: te meant "at"',
+  'de tandpasta → de pasta': 'the compound takes the "paste" sense of pasta, not the food',
   'middelbaar → het middel': 'etymology: middel meant "middle"',
   'de middelvinger → het middel': 'etymology: middel meant "middle"',
   'de reis → de reizen': 'the gloss explains the s → z spelling',
