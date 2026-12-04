@@ -665,14 +665,18 @@ async function doLeaveAfter(n: number, path = 'all') {
   w.unmount();
 }
 
+const RUN_LEFT = /left: ([\d.]+)%/;
+const RUN_WIDTH = /width: ([\d.]+)%/;
 /** Each game's bar as one character a word, `#` where the game passed it. */
 function readRuns(w: VueWrapper) {
   return w.findAll('[role="progressbar"]').map(bar => {
     const size = Number(bar.attributes('aria-valuemax'));
     const cells = Array.from({ length: size }, () => '_');
     for (const run of bar.findAll('[data-testid="resume-run"]')) {
-      const [left, width] = ['left', 'width'].map(side => parseFloat(new RegExp(`${side}: ([\\d.]+)%`).exec(run.attributes('style') ?? '')![1]!));
-      cells.fill('#', Math.round((left! / 100) * size), Math.round(((left! + width!) / 100) * size));
+      const style = run.attributes('style') ?? '';
+      const left = parseFloat(RUN_LEFT.exec(style)![1]!);
+      const width = parseFloat(RUN_WIDTH.exec(style)![1]!);
+      cells.fill('#', Math.round((left / 100) * size), Math.round(((left + width) / 100) * size));
     }
     return cells.join('');
   });

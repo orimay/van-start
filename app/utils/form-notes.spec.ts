@@ -7,13 +7,15 @@ type Row = [string, string?, string?, string?, string?];
 const deck: Node = JSON.parse(readFileSync('public/deck.json', 'utf8'));
 const cardsOf = (n: Node): Card[] => [...(n.cards ?? []), ...(n.children ?? []).flatMap(cardsOf)];
 const itemsOf = (note: string) => note.split('\n').flatMap(line => line.replace(/^!/, '').split('; '));
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `zelfstandige — самозанятый` on zelfstandig read as if the -e changed the meaning; the noun is its own card. */
+const ARTICLE = /^(de|het) /;
+const DASHES: ReadonlySet<string | undefined> = new Set(['—', '-']);
+const isGloss = (item: string, form: string) => item.startsWith(form) && DASHES.has(item[form.length]) && item[form.length + 1] === ' ';
 function glossedForms(note: (c: Card) => string | undefined): string[] {
   return cardsOf(deck).flatMap(c => {
-    const form = new RegExp(`^((de|het) )?${escape(c.b)}e [—-] `, 'i');
-    return itemsOf(note(c) ?? '').filter(item => form.test(item)).map(item => `${c.b}: ${item}`);
+    const form = `${c.b.toLowerCase()}e `;
+    return itemsOf(note(c) ?? '').filter(item => isGloss(item.toLowerCase().replace(ARTICLE, ''), form)).map(item => `${c.b}: ${item}`);
   });
 }
 

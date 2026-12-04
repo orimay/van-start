@@ -6,28 +6,41 @@ type Node = { cards?: Card[]; children?: Node[] };
 const cardsOf = (node: Node): Card[] => [...(node.cards ?? []), ...(node.children ?? []).flatMap(cardsOf)];
 const deck = cardsOf(JSON.parse(readFileSync('public/deck.json', 'utf8')));
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wordOf = (card: Card) => new RegExp(`(?<![\\p{L}-])${escape(card.b.replace(/^(de|het) /, ''))}(?![\\p{L}-])`, 'iu');
-const hintsOf = (front: string) => front.match(/\([^)]*\)/g) ?? [];
+const WORD_CHAR = /[\p{L}-]/u;
+const CAPITAL = /^\p{Lu}/u;
+const LANGS = ['en', 'es', 'pt', 'ro', 'tr'] as const;
+/** The Dutch word each card asks for, lowercased once: no per-card RegExp, ~3ms to compile with \p{L}. */
+const wordOf = new Map(deck.map(card => [card, card.b.replace(/^(de|het) /, '').toLowerCase()]));
+
+const isWordChar = (char = '') => WORD_CHAR.test(char);
 /** A place keeps its name in a Latin-script translation: Utrecht (city). */
-const isName = (card: Card) => /^\p{Lu}/u.test(card.b);
+const isName = (card: Card) => CAPITAL.test(card.b);
+/** Whether `at` lies inside a `(hint)`, read off the brackets around it without splitting the text. */
+const isInHint = (text: string, at: number) => text.lastIndexOf('(', at) > text.lastIndexOf(')', at) && text.includes(')', at);
+
+function mentions(card: Card, text: string, onlyInHint = false): boolean {
+  const word = wordOf.get(card)!;
+  const hay = text.toLowerCase();
+  for (let at = hay.indexOf(word); at >= 0; at = hay.indexOf(word, at + 1)) {
+    const isWhole = !isWordChar(hay[at - 1]) && !isWordChar(hay[at + word.length]);
+    if (isWhole && (!onlyInHint || isInHint(hay, at))) return true;
+  }
+  return false;
+}
 
 describe('a front', () => {
   it('never shows the Dutch it asks for in Russian', () => {
-    expect(deck.filter(card => wordOf(card).test(card.f)).map(card => `${card.b}: ${card.f}`)).toEqual([]);
+    expect(deck.filter(card => mentions(card, card.f)).map(card => `${card.b}: ${card.f}`)).toEqual([]);
   });
 
-  for (const lang of ['en', 'es', 'pt', 'ro', 'tr']) {
+  // A cognate may translate itself (warm, modern), never in the hint that tells senses apart.
+  it.each(LANGS)('never shows the Dutch it asks for in a hint in %s', (lang) => {
     const rows: Record<string, string[]> = JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
-    // A cognate may translate itself (warm, modern), never in the hint that tells senses apart.
-    it(`never shows the Dutch it asks for in a hint in ${lang}`, () => {
-      const leaks = deck.filter(card => !isName(card) && hintsOf(rows[card.id]?.[0] ?? '').some(hint => wordOf(card).test(hint)));
-      expect(leaks.map(card => `${card.b}: ${rows[card.id]![0]}`)).toEqual([]);
-    });
-  }
+    const leaks = deck.filter(card => !isName(card) && mentions(card, rows[card.id]?.[0] ?? '', true));
+    expect(leaks.map(card => `${card.b}: ${rows[card.id]![0]}`)).toEqual([]);
+  });
 });
 
-// de buur is a neighbor of either sex; de buurman left as «сосед» reads as the same word.
 describe('a -man noun built on a word for either sex', () => {
   const MAN: Record<string, RegExp> = { ru: /мужчин/, en: /\bman\b|\bmen\b/, es: /hombre/, pt: /homem|homens/, ro: /bărba/, tr: /erkek/ };
   const eitherSex = new Set(deck.filter(card => /м\. или ж\./.test(card.f)).map(card => card.b));

@@ -37,8 +37,17 @@ const sensesOf = (front: string) => front.split(/[;,] /).map(sense => sense.trim
 const isAffix = (dutch: string) => /^-|-$/.test(dutch);
 const byDutch = new Map(cardsOf(deck).map(c => [c.b, c]));
 /** An -e form, a plural or a superlative carries its base's front; its note says when it is used. */
-const isFormOf = (dutch: string, base: string) =>
-  dutch === `${base}e` || new RegExp(`(?:^|; )(?:форма от|мн\\. ч\\. от|превосходная степень от): ${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(`).test(byDutch.get(dutch)?.n ?? '');
+const FORM_LABELS = ['форма от', 'мн. ч. от', 'превосходная степень от'] as const;
+function isFormOf(dutch: string, base: string): boolean {
+  if (dutch.length === base.length + 1 && dutch.startsWith(base) && dutch.endsWith('e')) return true;
+  const note = byDutch.get(dutch)?.n;
+  if (!note) return false;
+  for (const label of FORM_LABELS) {
+    const item = `${label}: ${base} (`;
+    for (let at = note.indexOf(item); at >= 0; at = note.indexOf(item, at + 1)) if (at === 0 || note.startsWith('; ', at - 2)) return true;
+  }
+  return false;
+}
 
 function sameSenses(fronts: { dutch: string; front: string }[]): string[] {
   const bySenses = Map.groupBy(fronts.filter(c => !isAffix(c.dutch)), c => sensesOf(c.front));

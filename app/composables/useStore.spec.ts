@@ -1,7 +1,7 @@
 import { CUSTOM_ID, emptyCustom } from '@/utils/custom';
 import { cardsOf } from '@/utils/deck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { save } from '@/db/kv';
+import { flush, save } from '@/db/kv';
 
 // Counts the writes; the store still saves for real.
 vi.mock('@/db/kv', async importOriginal => {
@@ -16,6 +16,9 @@ beforeEach(async () => {
   store.passed.value = {};
   store.updateSettings({ games: ['recall'], pronounceFirst: false });
 });
+
+// Each test's writes land before the next test; left queued, they all drain in whichever test first waits on a timer.
+afterEach(flush);
 
 describe('a word', () => {
   it('is through once it passed every game on', () => {

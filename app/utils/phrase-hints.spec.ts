@@ -15,10 +15,12 @@ const ORDINARY: Record<string, RegExp> = {
 };
 
 // de/het makes the noun a particular one (one's own table); «обычный» in the hint reads as any table at all.
+const DE_HET_PHRASE = /^(de|het) \S+ .*\S+en$/;
 describe('a de/het verb phrase', () => {
   it.each(Object.keys(ORDINARY))('never calls its noun ordinary in the %s hint', (lang) => {
     const front = frontIn(lang);
-    const vague = deck.filter(c => /^(de|het) \S+ .*\S+en$/.test(c.b) && new RegExp(`\\([^)]*(${ORDINARY[lang]!.source})`).test(front(c))).map(c => c.b);
+    const inHint = new RegExp(`\\([^)]*(${ORDINARY[lang]!.source})`);
+    const vague = deck.filter(c => DE_HET_PHRASE.test(c.b) && inHint.test(front(c))).map(c => c.b);
     expect(vague).toEqual([]);
   });
 });

@@ -66,20 +66,29 @@ export function withConfusions<T extends { id: string }>(base: T[], candidates: 
       blocks.push(card);
       continue;
     }
-    const members = [...base.filter(c => ids.includes(c.id)), ...candidates.filter(c => ids.includes(c.id) && !own.has(c.id))];
+    const inGroup = new Set(ids);
+    const members: T[] = [];
+    for (const c of base) if (inGroup.has(c.id)) members.push(c);
+    for (const c of candidates) if (inGroup.has(c.id) && !own.has(c.id)) members.push(c);
     for (const m of members) taken.add(m.id);
     groups.push(members);
     blocks.push(members);
   }
   const kept = new Set(groups);
-  const total = () => [...kept].reduce((n, g) => n + g.length, 0);
-  while (total() > size && kept.size > 1) {
-    const smallest = [...kept].reduce((min, g) => (g.length <= min.length ? g : min));
+  let total = 0;
+  for (const g of groups) total += g.length;
+  while (total > size && kept.size > 1) {
+    let smallest = groups[0]!;
+    for (const g of kept) if (!kept.has(smallest) || g.length <= smallest.length) smallest = g;
     kept.delete(smallest);
+    total -= smallest.length;
   }
-  let room = size - Math.min(size, total());
-  return blocks.flatMap(block => {
-    if (!Array.isArray(block)) return room-- > 0 ? [block] : [];
-    return kept.has(block) ? block.slice(0, size) : [];
-  });
+  let room = size - Math.min(size, total);
+  const out: T[] = [];
+  for (const block of blocks) {
+    if (!Array.isArray(block)) {
+      if (room-- > 0) out.push(block);
+    } else if (kept.has(block)) for (let i = 0; i < Math.min(size, block.length); i++) out.push(block[i]!);
+  }
+  return out;
 }

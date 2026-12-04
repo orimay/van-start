@@ -34,6 +34,8 @@ const store = useStore();
 await store.ready;
 const { settings } = store;
 const all = cardsOf(store.deck.value!);
+const allIds = new Set(all.map(c => c.id));
+const isInDeck = (id: string) => allIds.has(id);
 // With a section path: every learned card of that section, due or not. Without: whatever is due.
 const path = String(useRoute().query.path ?? '').split('-').filter(Boolean).map(Number);
 const section = useRoute().query.path === 'all' ? store.deck.value! : path.length ? nodeAt(store.deck.value!, path) : undefined;
@@ -93,7 +95,7 @@ function leave() {
 function takeLeft(): Saved | undefined {
   try {
     const data = JSON.parse(sessions.get(`${LEFT_KEY}:${key}`) ?? 'null') as Saved | null;
-    return data && !data.finished && data.ids.every(id => all.some(c => c.id === id)) ? data : undefined;
+    return data && !data.finished && data.ids.every(isInDeck) ? data : undefined;
   } catch {
     return undefined;
   }
@@ -103,7 +105,7 @@ function takeSaved(): Saved | undefined {
   try {
     const data = JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? 'null') as Saved | null;
     sessionStorage.removeItem(SAVED_KEY);
-    return data?.key === key && data.ids.every(id => all.some(c => c.id === id)) ? data : undefined;
+    return data?.key === key && data.ids.every(isInDeck) ? data : undefined;
   } catch {
     return undefined;
   }

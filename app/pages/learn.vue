@@ -49,12 +49,21 @@ const known = [...pool.filter(c => store.isLearned(c.id)), ...sectionCards].map(
 /** Games passed when the group began, so cards passing games during it keep their group. */
 let passedAtStart = { ...store.passed.value };
 /** Through every game on; a card learned before games were tracked counts as through. */
-const isDone = (id: string) => {
+function isDone(id: string) {
   const games = passedAtStart[id];
-  return games ? stages.every(s => hasPassed(games, s, store.scores.value[id]) || !store.playedIn(id, s)) : store.isLearned(id);
-};
+  if (!games) return store.isLearned(id);
+  const score = store.scores.value[id];
+  for (const stage of stages) if (!hasPassed(games, stage, score) && store.playedIn(id, stage)) return false;
+  return true;
+}
 /** Started under the games on now, but not through them. */
-const isStarted = (id: string) => !isDone(id) && stages.some(s => hasPassed(passedAtStart[id], s, store.scores.value[id]));
+function isStarted(id: string) {
+  if (isDone(id)) return false;
+  const games = passedAtStart[id];
+  const score = store.scores.value[id];
+  for (const stage of stages) if (hasPassed(games, stage, score)) return true;
+  return false;
+}
 const NO_RECORD = { lapses: 0, difficulty: 0 };
 /** Cards with nothing left to learn: the rest join groups. */
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayProgress, markReviewed, reviewedOn } from './today';
+import { dayProgress, keysByGame, markReviewed, reviewedOn } from './today';
 
 const MORNING = new Date(2026, 10, 16, 8);
 const EVENING = new Date(2026, 10, 16, 22);
@@ -33,5 +33,11 @@ describe('dayProgress', () => {
 
   it('counts a reviewed card due again as not done', () => {
     expect(dayProgress(['a', 'b'], ['b', 'c'])).toEqual({ done: 1, total: 3 });
+  });
+});
+
+describe('keysByGame', () => {
+  it("puts each game's keys together, in order", () => {
+    expect(keysByGame(['type:a', 'recall:b', 'type:c'])).toEqual(new Map([['type', ['type:a', 'type:c']], ['recall', ['recall:b']]]));
   });
 });

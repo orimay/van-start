@@ -38,6 +38,7 @@ const REVIEWED: Record<string, string> = {
   'de visboer → de boer': 'boer means "seller" only in compounds',
   'het gerecht → richten': 'etymology: richten meant "to prepare"',
   'weg → de weg': 'etymology: "on the way", so "away"',
+  'de roltrap → rollen': 'the verb "to roll", which has no card of its own',
 };
 
 /** A gloss that tells where the word came from or how it is used here, not one of its senses. */

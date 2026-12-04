@@ -18,17 +18,18 @@ function sharedPrefix(a: string, b: string): number {
 const reversed = (s: string) => [...s].reverse().join('');
 
 function levenshteinSimilarity(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  const row = new Uint16Array(b.length + 1);
+  for (let j = 1; j <= b.length; j++) row[j] = j;
   for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0]!;
+    let diagonal = row[0];
     row[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      const above = row[j]!;
-      row[j] = Math.min(above + 1, row[j - 1]! + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const above = row[j];
+      row[j] = Math.min(above + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
       diagonal = above;
     }
   }
-  return 1 - row[b.length]! / Math.max(a.length, b.length, 1);
+  return 1 - row[b.length] / Math.max(a.length, b.length, 1);
 }
 
 interface Features {
@@ -57,10 +58,15 @@ function featuresOf(text: string): Features {
 
 function clusterOverlap(a: Features, b: Features): number {
   const total = a.clusterTotal + b.clusterTotal;
-  return total ? (2 * a.clusters.reduce((s, n, i) => s + Math.min(n, b.clusters[i]!), 0)) / total : 0;
+  if (!total) return 0;
+  let shared = 0;
+  for (let i = 0; i < a.clusters.length; i++) shared += Math.min(a.clusters[i]!, b.clusters[i]!);
+  return (2 * shared) / total;
 }
 
 const SHAPE_WEIGHT = 0.15;
+const byBound = (x: { bound: number }, y: { bound: number }) => y.bound - x.bound;
+const byScore = (x: { score: number }, y: { score: number }) => y.score - x.score;
 
 /** How alike two Dutch words look to a beginner, without the costly shape term: edges, length, letter clusters, article. */
 function looksRoughly(a: Features, b: Features): number {
@@ -83,15 +89,15 @@ function isBuiltOn(a: Features, b: Features): boolean {
 export function lookalikes<T extends { id: string; answer: string }>(answer: string, candidates: readonly T[], options: { count: number; isKnown: (id: string) => boolean; random: () => number }): T[] {
   const target = featuresOf(answer);
   // Rough score plus the most the shape could add: an upper bound, so the shape is measured only while it can still matter.
-  const ranked = candidates
-    .map(c => ({ c, f: featuresOf(c.answer) }))
-    .filter(({ f }) => f.body !== target.body)
+  const ranked: { c: T; f: Features; rough: number; bound: number }[] = [];
+  for (const c of candidates) {
+    const f = featuresOf(c.answer);
+    if (f.body === target.body) continue;
     // Letters and forms of the word itself go last: only to fill up a small pool.
-    .map(({ c, f }) => {
-      const rough = f.body.length < 3 || isBuiltOn(target, f) ? -1 : looksRoughly(target, f);
-      return { c, f, rough, bound: rough + SHAPE_WEIGHT + (options.isKnown(c.id) ? KNOWN_BONUS : 0) };
-    })
-    .sort((x, y) => y.bound - x.bound);
+    const rough = f.body.length < 3 || isBuiltOn(target, f) ? -1 : looksRoughly(target, f);
+    ranked.push({ c, f, rough, bound: rough + SHAPE_WEIGHT + (options.isKnown(c.id) ? KNOWN_BONUS : 0) });
+  }
+  ranked.sort(byBound);
   const best: { c: T; score: number }[] = [];
   const seen = new Set<string>();
   for (const { c, f, rough, bound } of ranked) {
@@ -100,7 +106,7 @@ export function lookalikes<T extends { id: string; answer: string }>(answer: str
     seen.add(c.answer);
     const shapeScore = rough < 0 ? 0 : SHAPE_WEIGHT * levenshteinSimilarity(target.shape, f.shape);
     best.push({ c, score: bound - SHAPE_WEIGHT + shapeScore + options.random() * 1e-3 });
-    best.sort((x, y) => y.score - x.score);
+    best.sort(byScore);
     if (best.length > options.count) best.pop();
   }
   return best.map(({ c }) => c);

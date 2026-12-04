@@ -105,10 +105,32 @@ const frozen = computed(() => deck.value ? frozenIn(deck.value, settings.value.f
 /** The card plays the game. */
 const playedIn = (id: string, game: string) => playsIn(earless.value.has(id), game);
 
+/** The learning stages of the games on now, built once per settings change: section counts ask per card. */
+const stagesOn = computed(() => learnStages(settings.value.games, settings.value.pronounceFirst));
+
 /** Through every learning game on now, `stages` by default; a card learned before games were tracked counts as through. */
-function isThrough(id: string, stages: readonly string[] = learnStages(settings.value.games, settings.value.pronounceFirst)) {
+function isThrough(id: string, stages: readonly string[] = stagesOn.value) {
   const games = passed.value[id];
-  return games ? stages.every(s => hasPassed(games, s, scores.value[id]) || !playedIn(id, s)) : id in progress.value;
+  if (!games) return id in progress.value;
+  const score = scores.value[id];
+  for (const stage of stages) if (!hasPassed(games, stage, score) && playedIn(id, stage)) return false;
+  return true;
+}
+
+/** Past some learning game on now, but not through them all. */
+function isStarted(id: string) {
+  if (isThrough(id)) return false;
+  const games = passed.value[id];
+  const score = scores.value[id];
+  for (const stage of stagesOn.value) if (hasPassed(games, stage, score)) return true;
+  return false;
+}
+
+/** Due in the game, or without one in any review game. */
+function isDue(id: string, now = new Date(), game?: ReviewGame) {
+  if (game) return isDueIn(id, game, now);
+  for (const each of REVIEW_GAMES) if (isDueIn(id, each, now)) return true;
+  return false;
 }
 
 /** The cards start their learning games afresh. */
@@ -307,8 +329,7 @@ export function useStore() {
     addToStudy: (id: string) => saveAdded(new Set([...added.value, id])),
     removeFromStudy: (id: string) => saveAdded(new Set([...added.value].filter(other => other !== id))),
     isThrough,
-    /** Past some learning game on now, but not through them all. */
-    isStarted: (id: string) => !isThrough(id) && learnStages(settings.value.games, settings.value.pronounceFirst).some(s => hasPassed(passed.value[id], s, scores.value[id])),
+    isStarted,
     isFrozen: (sectionId: string) => frozen.value.sections.has(sectionId),
     isCardFrozen: (id: string) => frozen.value.cards.has(id),
     freeze(sectionId: string) {
@@ -318,8 +339,7 @@ export function useStore() {
       updateSettings({ frozen: (settings.value.frozen ?? []).filter(id => id !== sectionId) });
     },
     playedIn,
-    /** Due in the game, or without one in any review game. */
-    isDue: (id: string, now = new Date(), game?: ReviewGame) => (game ? [game] : REVIEW_GAMES).some(g => isDueIn(id, g, now)),
+    isDue,
     /** Learned cards due in the game. */
     dueIn: (game: ReviewGame, now = new Date()) => Object.keys(progress.value).filter(id => isDueIn(id, game, now)),
     scheduleOf: (id: string, game: ReviewGame) => reviews.value[game]?.[id],

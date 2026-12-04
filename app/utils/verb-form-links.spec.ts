@@ -6,7 +6,6 @@ type Card = { id: string; b: string; f: string; n?: string; p?: string };
 type Node = { cards?: Card[]; children?: Node[] };
 const cardsOf = (node: Node): Card[] => [...(node.cards ?? []), ...(node.children ?? []).flatMap(cardsOf)];
 const deck = cardsOf(JSON.parse(readFileSync('public/deck.json', 'utf8')));
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const itemsOf = (note: string) => note.split('\n').flatMap(line => line.replace(/^!/, '').split('; '));
 const spelling = (b: string) => b.toLowerCase().replace(/[?!.]$/, '');
 
@@ -17,16 +16,22 @@ const noteIn = (lang: string): ((card: Card) => string) => {
   const rows: Record<string, string[]> = JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
   return card => rows[card.id]?.[3] ?? '';
 };
-const words = (s: string) => s.split(' ');
+const isEveryIn = (some: readonly string[], all: readonly string[]) => some.every(word => all.includes(word));
 /** `vrij zijn` names `zijn`, and `zich voorstellen` names `voorstellen`. */
-const overlaps = (a: string, b: string) => words(a).every(w => words(b).includes(w)) || words(b).every(w => words(a).includes(w));
-const names = (note: string, lang: string, verb: string) => {
-  const item = new RegExp(`^(?:.{0,60} )?${LABEL[lang]}: (.+?) \\(`);
-  return itemsOf(note).some(i => {
-    const named = i.match(item)?.[1];
-    return named !== undefined && overlaps(named, verb);
-  });
-};
+function overlaps(a: string, b: string): boolean {
+  const as = a.split(' ');
+  const bs = b.split(' ');
+  return isEveryIn(as, bs) || isEveryIn(bs, as);
+}
+const ITEM = new Map(Object.entries(LABEL).map(([lang, label]) => [lang, new RegExp(`^(?:.{0,60} )?${label}: (.+?) \\(`)]));
+function names(note: string, lang: string, verb: string): boolean {
+  const item = ITEM.get(lang)!;
+  for (const i of itemsOf(note)) {
+    const named = item.exec(i)?.[1];
+    if (named !== undefined && overlaps(named, verb)) return true;
+  }
+  return false;
+}
 // Spelled like a verb form, but another word: het (heten), het hout (houden), laat (laten), vier (vieren), gewond (wonden, not wonen), bestaan (its own verb), vraag aan (vragen aan, not aanvragen), ruim (the adjective ruimen comes from), dicht / trouw (adjectives, not dichten / trouwen), weg (away, not wegen), wijs (wise, not wijzen), mis (wrong, not missen), uit (out, not uiten).
 const NOT_A_FORM = [
   'het', 'met', 'hoor', 'pas', 'laat', 'vier', 'los', 'open', 'duur', 'droog', 'heet', 'lijk', 'gezond', 'gewond', 'bestaan', 'ruim', 'dicht', 'trouw', 'weg', 'wijs', 'mis', 'uit',
@@ -38,12 +43,20 @@ const INFINITIVE = /^[а-яё-]+(ть|ти|чь)(ся|сь)?(?=[\s,;:(]|$)/;
 const verbs = deck.filter(c => c.p === 'verb' && INFINITIVE.test(c.f) && !c.f.includes('!'));
 const formsByVerb = new Map(verbs.map(v => [v.b, formsOf(v.b.toLowerCase())]));
 /** The verbs a card is a form of. */
-const verbsOf = (card: Card) => verbs.filter(v => v.id !== card.id && formsByVerb.get(v.b)!.has(spelling(card.b))).map(v => v.b);
+function verbsOf(card: Card): string[] {
+  const spelled = spelling(card.b);
+  const of: string[] = [];
+  for (const v of verbs) if (v.id !== card.id && formsByVerb.get(v.b)!.has(spelled)) of.push(v.b);
+  return of;
+}
 const forms = deck.filter(card => !NOT_A_FORM.includes(card.b)).map(card => ({ card, of: verbsOf(card) })).filter(f => f.of.length);
 
 /** hij stelt de vraag holds hij stelt, a form of stellen. */
-const holdsForm = (card: Card, verb: string) =>
-  [...formsByVerb.get(verb)!.keys()].some(form => words(form).every(w => words(spelling(card.b)).includes(w)));
+function holdsForm(card: Card, verb: string): boolean {
+  const spelled = spelling(card.b).split(' ');
+  for (const form of formsByVerb.get(verb)!.keys()) if (isEveryIn(form.split(' '), spelled)) return true;
+  return false;
+}
 
 describe('a verb form', () => {
   it.each(Object.keys(LABEL))('names its verb in %s', (lang) => {

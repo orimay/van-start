@@ -12,10 +12,12 @@ const RESPELLED = { garages: 'garaazjes', maandelijks: 'maandeluks' };
 
 describe('a respelled word', () => {
   for (const [word, said] of Object.entries(RESPELLED)) {
+    const whole = new RegExp(`\\b${word}\\b`, 'gi');
+    const hasWord = ([text]: Array<string | undefined>) => !!text && text.search(whole) >= 0;
     it(`is voiced as ${said} wherever ${word} is`, () => {
-      const voiced = cardsOf(deck).flatMap(c => [[c.b, c.au], [c.xb, c.axb]]).filter(([text]) => text && new RegExp(`\\b${word}\\b`, 'i').test(text));
+      const voiced = cardsOf(deck).flatMap(c => [[c.b, c.au], [c.xb, c.axb]]).filter(hasWord);
       expect(voiced.length).toBeGreaterThan(0);
-      for (const [text, clip] of voiced) expect(clip, text).toBe(clipOf(text!.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim().replace(new RegExp(`\\b${word}\\b`, 'gi'), said)));
+      for (const [text, clip] of voiced) expect(clip, text).toBe(clipOf(text!.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim().replace(whole, said)));
     });
   }
 });

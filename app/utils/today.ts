@@ -18,3 +18,15 @@ export function dayProgress(reviewed: string[], due: string[]): { done: number; 
   const dueNow = new Set(due);
   return { done: reviewed.filter(id => !dueNow.has(id)).length, total: new Set([...reviewed, ...due]).size };
 }
+
+/** `game:id` keys, each game's together. */
+export function keysByGame(keys: readonly string[]): Map<string, string[]> {
+  const byGame = new Map<string, string[]>();
+  for (const key of keys) {
+    const game = key.slice(0, key.indexOf(':'));
+    const group = byGame.get(game);
+    if (group) group.push(key);
+    else byGame.set(game, [key]);
+  }
+  return byGame;
+}

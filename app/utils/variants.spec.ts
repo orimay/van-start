@@ -6,8 +6,10 @@ type Node = { cards?: Card[]; children?: Node[] };
 const cards = (node: Node): Card[] => [...(node.cards ?? []), ...(node.children ?? []).flatMap(cards)];
 const deck = cards(JSON.parse(readFileSync('public/deck.json', 'utf8')));
 const byWord = new Map(deck.map(c => [c.b, c]));
+const KINDS = new Map<string, RegExp>();
+const kindOf = (kind: string) => KINDS.get(kind) ?? KINDS.set(kind, new RegExp(`${kind}: ([^;]+)`, 'g')).get(kind)!;
 const named = (note: string, kind: string) =>
-  [...note.matchAll(new RegExp(`${kind}: ([^;]+)`, 'g'))].flatMap(m => m[1]!.split(', ').map(word => word.replace(/ \(.*$/, '')));
+  [...note.matchAll(kindOf(kind))].flatMap(m => m[1]!.split(', ').map(word => word.replace(/ \(.*$/, '')));
 
 describe('a variant or synonym', () => {
   it('names the card that names it', () => {

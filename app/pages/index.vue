@@ -3,7 +3,7 @@ import { useMenu } from '@/composables/useMenu';
 import { useNow } from '@vueuse/core';
 import { computed, shallowRef } from 'vue';
 import { GAME_TITLES, type ReviewGame, REVIEW_GAMES } from '@/utils/games';
-import { dayProgress, reviewedOn } from '@/utils/today';
+import { dayProgress, keysByGame, reviewedOn } from '@/utils/today';
 import { applyUpdates } from '@/utils/check-for-update';
 import { longPress } from '@/composables/useLongPress';
 import type { ResetRequest } from '@/components/ResetSheet.vue';
@@ -26,9 +26,10 @@ const menu = useMenu('review-menu');
 const reviewLink = (game: string) => ({ path: '/review', query: { game } });
 /** Today's reviews per review game, each against its own due cards. */
 const today = computed(() => {
-  const reviewed = reviewedOn(store.reviewLog.value, now.value).filter(key => !store.isHidden(key.slice(key.indexOf(':') + 1)));
+  const reviewed = keysByGame(reviewedOn(store.reviewLog.value, now.value).filter(key => !store.isHidden(key.slice(key.indexOf(':') + 1))));
+  const due = keysByGame(dueIds.value);
   return REVIEW_GAMES
-    .map(game => ({ game, ...dayProgress(reviewed.filter(key => key.startsWith(`${game}:`)), dueIds.value.filter(key => key.startsWith(`${game}:`))) }))
+    .map(game => ({ game, ...dayProgress(reviewed.get(game) ?? [], due.get(game) ?? []) }))
     .filter(g => g.total);
 });
 

@@ -22,9 +22,17 @@ const LINK = /^(превосходная степень от|superlative of|supe
 /** A note's items, an es/pt/ro gender head (`m. `) set aside. */
 const itemsOf = (note: string) => note.split('\n')[0]!.split('; ').map(item => item.replace(/^(pl\. )?[mfn]\.(\/(pl\. )?[mfn]\.)? /, ''));
 const VARIANT: Record<string, string> = { ru: 'вариант', en: 'also', es: 'también', pt: 'também', ro: 'variantă', tr: 'ayrıca' };
-const names = (lang: string, card: Card, word: string) => itemsOf(noteIn(lang, card)).some(item =>
-  (item.startsWith(`${CONFUSE[lang]}: `) && [`: ${word} (`, `), ${word} (`].some(part => item.includes(part)))
-  || new RegExp(`^${VARIANT[lang]}: ${word}( \\(|$)`).test(item));
+function names(lang: string, card: Card, word: string): boolean {
+  const confuse = `${CONFUSE[lang]}: `;
+  const variant = `${VARIANT[lang]}: ${word}`;
+  const first = `: ${word} (`;
+  const later = `), ${word} (`;
+  for (const item of itemsOf(noteIn(lang, card))) {
+    if (item.startsWith(confuse) && (item.includes(first) || item.includes(later))) return true;
+    if (item.startsWith(variant) && (item.length === variant.length || item.startsWith(' (', variant.length))) return true;
+  }
+  return false;
+}
 
 /** The word a superlative is told by: article and -e aside (oudste, de oudste, het oudst: oudst). */
 const coreOf = (dutch: string) => dutch.replace(/^(de|het) /, '').replace(/e$/, '');

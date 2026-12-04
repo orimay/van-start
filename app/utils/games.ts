@@ -39,7 +39,16 @@ export const playsIn = (earless: boolean | undefined, game: string) => !earless 
 
 /** The card passed the stage; answers on record mean its intro was passed too, the intro always going first. */
 export const hasPassed = (games: readonly string[] | undefined, stage: string, scores?: GameScores) =>
-  !!games?.includes(stage) || (stage === 'intro' && Object.values(scores ?? {}).some(s => s && s.right + s.wrong > 0));
+  !!games?.includes(stage) || (stage === 'intro' && wasAnswered(scores));
+
+/** Any game has an answer on record. */
+function wasAnswered(scores: GameScores | undefined) {
+  for (const game in scores) {
+    const score = scores[game];
+    if (score && score.right + score.wrong > 0) return true;
+  }
+  return false;
+}
 
 export const isReviewGame = (g: string): g is ReviewGame => (REVIEW_GAMES as readonly string[]).includes(g);
 
