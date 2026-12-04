@@ -40,6 +40,7 @@ const REVIEWED: Record<string, string> = {
   'het gerecht → richten': 'etymology: richten meant "to prepare"',
   'weg → de weg': 'etymology: "on the way", so "away"',
   'de roltrap → rollen': 'the verb "to roll", which has no card of its own',
+  'het dekbed → dekken': 'the compound takes the "cover" sense, which no card sense says',
 };
 
 /** A gloss that tells where the word came from or how it is used here, not one of its senses. */
