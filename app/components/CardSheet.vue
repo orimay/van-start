@@ -138,7 +138,7 @@ const { dragY, dragging, onDragStart } = useSheetDrag(body, () => sheet.close())
             <button type="button" class="flex flex-1 items-baseline gap-2 py-1 text-left" data-testid="card-sheet-mixed-word" @click="sheet.open(word.id)">
               <span class="text-sky-700 underline decoration-dotted decoration-2 underline-offset-4 dark:text-sky-400">{{ word.b }}</span>
               <span class="flex-1 text-stone-500 dark:text-stone-400">{{ word.f }}</span>
-              <span v-if="isHidden(word.id)" class="text-xs text-stone-500 dark:text-stone-400">off</span>
+              <OffTag v-if="isHidden(word.id)" />
             </button>
             <button type="button" class="btn-ghost px-2" :aria-label="`Not mixed up with ${word.b}`" data-testid="card-sheet-mixed-remove" @click="unconfuse(card.id, word.id)">✕</button>
           </div>

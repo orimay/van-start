@@ -15,6 +15,8 @@ const words = computed(() =>
 
 <template>
   <ul v-if="words.length" class="flex flex-col text-sm text-stone-500 dark:text-stone-400" aria-label="Mixed up before" data-testid="mixed-before">
-    <li v-for="{ id, word, off } in words" :key="id" class="max-w-40 truncate">{{ word }}<span v-if="off" class="text-xs"> off</span></li>
+    <li v-for="{ id, word, off } in words" :key="id" class="flex items-baseline gap-1.5">
+      <span class="max-w-40 truncate" data-testid="mixed-before-word">{{ word }}</span><OffTag v-if="off" />
+    </li>
   </ul>
 </template>

@@ -52,13 +52,13 @@ describe('the mix-up sheet', () => {
   it('finds a switched-off card, and says it is off', async () => {
     using w = await doMount('kamer');
     await doSearch(w, 'лагерь');
-    expect(readOffs(w)).toEqual([['het kamp', true]]);
+    expect(readOffs(w)).toEqual([['het kamp', 'switched off']]);
   });
 
   it('says nothing of a card switched on', async () => {
     using w = await doMount('kamer');
     await doSearch(w, 'вари');
-    expect(readOffs(w)).toEqual([['koken', false]]);
+    expect(readOffs(w)).toEqual([['koken', null]]);
   });
 
   it('leaves out the card itself', async () => {
@@ -210,9 +210,9 @@ function readOptions(w: VueWrapper) {
   return w.findAll('[data-testid="mix-up-option"]').map(o => `${o.get('[data-testid="mix-up-word"]').text()}${o.attributes('aria-pressed') === 'true' ? ' ✓' : ''}`);
 }
 
-/** Each option's word, and whether it says it is switched off. */
+/** Each option's word, and the tag saying it is switched off. */
 function readOffs(w: VueWrapper) {
-  return w.findAll('[data-testid="mix-up-option"]').map(o => [o.get('[data-testid="mix-up-word"]').text(), o.find('[data-testid="mix-up-off"]').exists()]);
+  return w.findAll('[data-testid="mix-up-option"]').map(o => [o.get('[data-testid="mix-up-word"]').text(), o.findAll('[data-testid="off-tag"]').map(t => t.text())[0] ?? null]);
 }
 
 /** Each section's header, then its options read as by `readOptions`. */

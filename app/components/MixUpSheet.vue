@@ -87,7 +87,7 @@ function toggle(other: string) {
             <span class="font-semibold" :class="{ 'text-stone-500 dark:text-stone-400': store.isHidden(card.id) }" data-testid="mix-up-word">{{ card.b }}</span>
             <span class="text-stone-500 dark:text-stone-400">{{ card.f }}</span>
             <span v-if="!store.isLearned(card.id)" class="text-xs text-stone-500 dark:text-stone-400">new</span>
-            <span v-if="store.isHidden(card.id)" class="text-xs text-stone-500 dark:text-stone-400" data-testid="mix-up-off">off</span>
+            <OffTag v-if="store.isHidden(card.id)" />
           </span>
           <span class="flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm" :class="ticked(card.id) ? 'border-orange-700 bg-orange-700 text-white' : 'border-stone-300 dark:border-stone-600'" aria-hidden="true">{{ ticked(card.id) ? '✓' : '' }}</span>
         </button>

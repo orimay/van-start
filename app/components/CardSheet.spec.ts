@@ -274,7 +274,7 @@ describe('a word mixed up with this one', () => {
     hidden.add('koper');
     mixUps.value = linked({}, 'kopen', 'koper');
     const w = await doOpenKopen();
-    expect(readSheet(w).mixedUp).toEqual(['de koper покупатель off']);
+    expect(readSheet(w).mixedUp).toEqual(['de koper покупатель [switched off]']);
   });
 
   it('opens on a tap', async () => {
@@ -433,7 +433,7 @@ function readSheet(w: VueWrapper) {
     status: text('card-sheet-status'),
     derived: w.findAll('[data-testid="card-sheet-derived-word"]').map(d => d.findAll(':scope > span').map(s => s.text()).join(' ')),
     related: w.findAll('[data-testid="card-sheet-related-word"]').map(d => d.findAll('span').map(s => s.text()).join(' ')),
-    mixedUp: w.findAll('[data-testid="card-sheet-mixed-word"]').map(d => d.findAll('span').map(s => s.text()).join(' ')),
+    mixedUp: w.findAll('[data-testid="card-sheet-mixed-word"]').map(d => d.findAll('span').map(s => (s.attributes('data-testid') === 'off-tag' ? `[${s.text()}]` : s.text())).join(' ')),
   };
 }
 

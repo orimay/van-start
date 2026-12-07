@@ -344,7 +344,7 @@ describe('a typed answer that is another word', () => {
     useStore().confuse('c0', 'c2');
     await doType(w, 'input', 'xyz');
     await doClick(w, 'show-answer');
-    expect(readMixedBefore(w)).toEqual(['weg off']);
+    expect(readMixedBefore(w)).toEqual(['weg [switched off]']);
   });
 
   it('is also a word linked in the card sheet once the answer shows', async () => {
@@ -2777,9 +2777,9 @@ function promptOf(w: VueWrapper) {
   return w.get('[data-testid="prompt"]').text();
 }
 
-/** The words listed as mixed up before, top to bottom. */
+/** The words listed as mixed up before, top to bottom, a switched-off tag in brackets. */
 function readMixedBefore(w: VueWrapper) {
-  return w.findAll('[data-testid="mixed-before"] li').map(li => li.text());
+  return w.findAll('[data-testid="mixed-before"] li').map(li => [li.get('[data-testid="mixed-before-word"]').text(), ...li.findAll('[data-testid="off-tag"]').map(t => `[${t.text()}]`)].join(' '));
 }
 
 function answerFor(prompt: string) {
