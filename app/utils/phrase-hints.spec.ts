@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FORM_SEPARATOR } from './answer';
 
 type Card = { id: string; b: string; f: string };
 type Node = { cards?: Card[]; children?: Node[] };
@@ -32,9 +33,10 @@ const HET_NOUNS = new Set((deck as NotedCard[]).flatMap(c => (c.p === 'noun' && 
 /** A note item giving the article as a rule the learner can apply: set phrase, measure, season, ordinal, one of a kind. */
 const RULE = /устойчив|мера или количество|время года|определённый артикль|такое одно|что это такое/;
 const noteHeads = (card: NotedCard, only = /./) => (card.n ?? '').split('; ').filter(item => item.includes(': ') && only.test(item)).map(item => ` ${item.split(': ')[0]!.toLowerCase()} `);
-/** de/het/een in a phrase or sentence whose sense a translation must carry: not a noun's own article, not «wat een», not one a rule note explains. */
-const articlesToShow = (card: NotedCard): string[] => {
-  const words = (card.b.match(/[\p{L}'’-]+/gu) ?? []).map(w => w.toLowerCase());
+/** de/het/een in each form of a phrase or sentence whose sense a translation must carry: not a noun's own article, not «wat een», not one a rule note explains. */
+const articlesToShow = (card: NotedCard): string[] => card.b.split(FORM_SEPARATOR).flatMap(form => articlesIn(form, card));
+const articlesIn = (form: string, card: NotedCard): string[] => {
+  const words = (form.match(/[\p{L}'’-]+/gu) ?? []).map(w => w.toLowerCase());
   const rules = noteHeads(card, RULE);
   return words.slice(0, -1).flatMap((article, i) => {
     const next = words[i + 1]!;

@@ -1,3 +1,5 @@
+// The extension lets node run scripts/audit-links.ts.
+import { FORM_SEPARATOR } from './answer.ts';
 import type { DeckCard } from './deck';
 
 /** Note labels whose words a card derives from: `от: ver- (…) + kopen (…)`, `уменьш. от: het boek (…)`. */
@@ -107,12 +109,17 @@ export function linkBreakdown(text: string, index: CardIndex, self?: string): Se
 /** Note items: a line per `; ` item, as `noteLines` splits them. */
 const itemsOf = (note: string) => note.split('\n').flatMap(line => line.replace(/^!/, '').split('; '));
 
+function addSide(index: CardIndex, side: string, card: DeckCard) {
+  const k = key(side);
+  index.bySide.set(k, [...(index.bySide.get(k) ?? []), card]);
+}
+
 export function buildIndex(cards: DeckCard[]): CardIndex {
   const index: CardIndex = { byId: new Map(), bySide: new Map(), derived: new Map(), related: new Map() };
   for (const card of cards) {
     index.byId.set(card.id, card);
-    const k = key(card.b);
-    index.bySide.set(k, [...(index.bySide.get(k) ?? []), card]);
+    addSide(index, card.b, card);
+    if (card.b.includes(FORM_SEPARATOR)) for (const form of card.b.split(FORM_SEPARATOR)) addSide(index, form, card);
   }
   const named = new Map<string, Set<string>>();
   for (const card of cards) {

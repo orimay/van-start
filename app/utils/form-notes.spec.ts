@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FORM_SEPARATOR } from './answer';
 
 interface Card { id: string; f: string; b: string; n?: string; nb?: string }
 interface Node { cards?: Card[]; children?: Node[] }
@@ -34,11 +35,12 @@ describe("a card's -e form", () => {
 
 /** The word an -e card is the form of: the adjective its `!een … noun` example puts after the article. */
 function pairsOf(): Array<{ card: Card; base: string }> {
-  const sides = new Set(cardsOf(deck).map(c => c.b));
+  // Either form of `gemakkelijk / makkelijk` names it.
+  const backs = new Map(cardsOf(deck).flatMap(c => c.b.split(FORM_SEPARATOR).map(form => [form, c.b] as const)));
   return cardsOf(deck).flatMap(card => {
     if (!card.n?.includes('сразу за ним сущ.')) return [];
-    const base = card.nb?.split('\n').find(l => l.startsWith('!'))?.split(' ')[1];
-    return base && sides.has(base) ? [{ card, base }] : [];
+    const base = backs.get(card.nb?.split('\n').find(l => l.startsWith('!'))?.split(' ')[1] ?? '');
+    return base ? [{ card, base }] : [];
   });
 }
 

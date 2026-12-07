@@ -19,9 +19,15 @@ describe('isCorrect', () => {
     expect(isCorrect('een', 'één', STRICT)).toBe(false);
   });
 
-  it('accepts each comma-separated variant and the whole line', () => {
-    expect(isCorrect('de mail', 'de e-mail, de mail')).toBe(true);
-    expect(isCorrect('de e-mail, de mail', 'de e-mail, de mail')).toBe(true);
+  it('accepts each of two equal forms and the whole line', () => {
+    expect(isCorrect('de aardappels', 'de aardappelen / de aardappels')).toBe(true);
+    expect(isCorrect('de aardappelen', 'de aardappelen / de aardappels')).toBe(true);
+    expect(isCorrect('de aardappelen / de aardappels', 'de aardappelen / de aardappels')).toBe(true);
+  });
+
+  it('takes a comma as part of a phrase, never as a split', () => {
+    expect(isCorrect('ja', 'ja, leuk')).toBe(false);
+    expect(isCorrect('ja, leuk', 'ja, leuk')).toBe(true);
   });
 
   it('ignores hints in brackets, extra spaces and trailing punctuation', () => {
@@ -55,7 +61,7 @@ describe('diffLetters', () => {
   });
 
   it('strikes a wrong letter, then gives the right one, against the closest variant', () => {
-    expect(show('de mael', 'de e-mail, de mail')).toBe('de ma[e]_l');
+    expect(show('de mael', 'de e-mail / de mail')).toBe('de ma[e]_l');
   });
 
   it('keeps the letters after a missing one in line', () => {
@@ -107,7 +113,8 @@ describe('sounding the same', () => {
   });
 
   it('takes each variant of the answer', () => {
-    expect(soundsLike('het hard', 'het hart, het hartje')).toBe(true);
+    expect(soundsLike('het hard', 'het hart / het hartje')).toBe(true);
+    expect(soundsLike('ja', 'ja, leuk')).toBe(false);
   });
 });
 

@@ -458,10 +458,10 @@ function advance(missed: Item[]) {
   }
 }
 
-/** Sends the card back like a fresh one, as if never shown: nothing is logged or missed; a missed card keeps its rung for its next answer. */
-function putOff() {
+/** Sends the card back like a fresh one, as if never shown: nothing is logged or missed; a missed card keeps its rung for its next answer. `alone`: shown again even with no other card left. */
+function putOff(alone = false) {
   const [first, ...rest] = queue.value;
-  if (first?.kind !== 'card' || !rest.length) return;
+  if (first?.kind !== 'card' || (!rest.length && !alone)) return;
   // Back puts the card back where it was.
   history.value = [...history.value, snapshot()];
   answers = [];
@@ -573,15 +573,19 @@ function onMixedUp(card: StudyCard, others: string[], typingMs = 0) {
 /** `guessed`: right by luck, so it comes back like a miss but is graded neither way. */
 /** `typingMs`: time spent typing, left out of the recall time. */
 function onCard(card: StudyCard, ok: boolean, guessed = false, typingMs = 0, along: StudyCard[] = []) {
-  // A right answer far slower than usual was dug up, not known: it comes back like a guess. An intro asks nothing.
+  // A right answer far slower than usual was dug up, not known: the attempt does not count, the card comes back like one put off. An intro asks nothing.
   const slow = ok && gameOf(card.id) !== 'intro' && (props.isSlow?.(gameOf(card.id), answerMs(typingMs)) ?? false);
+  const item = current.value?.kind === 'card' && current.value.card.id === card.id ? current.value : { kind: 'card' as const, card };
+  if (slow && item === current.value) {
+    logShow(item, 'plus', typingMs);
+    return putOff(true);
+  }
   if (guessed || slow) skipGrade(card.id);
   else report(card.id, ok, true);
   if (!ok && !guessed && gameOf(card.id) !== 'intro') along = [...along, ...missLinked(card.id)];
-  const item = current.value?.kind === 'card' && current.value.card.id === card.id ? current.value : { kind: 'card' as const, card };
   logShow(item, guessed ? 'guessed' : ok ? 'plus' : 'minus', typingMs);
   const sooner = Math.max(1, Math.floor(gapOf(0) / 2));
-  if (ok && !guessed && !slow && item === current.value) queue.value = [{ ...item, state: { ...item.state, right: true } }, ...queue.value.slice(1)];
+  if (ok && !guessed && item === current.value) queue.value = [{ ...item, state: { ...item.state, right: true } }, ...queue.value.slice(1)];
   advance(ok && !slow ? [] : [{ kind: 'card', card }, ...along.map((c): Item => ({ kind: 'card', card: c, spacing: sooner }))]);
 }
 

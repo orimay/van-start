@@ -104,7 +104,7 @@ describe('the cards a word may have been taken for', () => {
 });
 
 describe('a wrong typed answer', () => {
-  const words = [card('1', 'terug', 'назад'), card('2', 'terug-', 'обратно-'), card('3', 'een (a)', 'неопр. артикль'), card('4', 'een (one)', 'один'), card('5', 'Één', 'одна'), card('6', 'de e-mail, de mail', 'письмо')];
+  const words = [card('1', 'terug', 'назад'), card('2', 'terug-', 'обратно-'), card('3', 'een (a)', 'неопр. артикль'), card('4', 'een (one)', 'один'), card('5', 'Één', 'одна'), card('6', 'de aardappelen / de aardappels', 'картофелины'), card('7', 'ja, leuk', 'да, классно')];
   const LENIENT = { ignoreCase: true, ignoreMarks: true };
   const takenFor = (input: string, leniency = LENIENT) => typedAs(input, words, c => c.b, leniency).map(c => c.id);
 
@@ -159,8 +159,12 @@ describe('a wrong typed answer', () => {
     });
   });
 
-  it('matches one variant of a word', () => {
-    expect(takenFor('de mail')).toEqual(['6']);
+  it('matches one of two equal forms', () => {
+    expect(takenFor('de aardappels')).toEqual(['6']);
+  });
+
+  it('is no phrase of which it is only the part before a comma', () => {
+    expect(takenFor('ja')).toEqual([]);
   });
 
   it('is no word when none matches', () => {

@@ -29,8 +29,8 @@ const names = (note: string, label: string, word: string) =>
 // A word made from another in the deck, by no affix the eye can split off: a verb from its noun, a noun from its verb or adjective
 const DERIVED: Array<[string, string]> = [
   ['tellen', 'het tal'], ['haten', 'de haat'], ['noemen', 'de naam'], ['de wil', 'willen'], ['schilderen', 'de schilder'],
-  ['de klank', 'klinken'], ['de dank', 'denken'], ['huren', 'de huur'], ['interviewen', 'het interview'], ['de keus', 'kiezen'],
-  ['de keuze', 'kiezen'], ['pakken', 'het pak'], ['de trek', 'trekken'], ['gamen', 'de game'], ['roken', 'de rook'],
+  ['de klank', 'klinken'], ['de dank', 'denken'], ['huren', 'de huur'], ['interviewen', 'het interview'], ['de keuze / de keus', 'kiezen'],
+  ['pakken', 'het pak'], ['de trek', 'trekken'], ['gamen', 'de game'], ['roken', 'de rook'],
   ['smaken', 'de smaak'], ['de groei', 'groeien'], ['de band', 'binden'], ['de uitleg', 'uitleggen'], ['ademen', 'de adem'],
   ['de uitgaven', 'uitgeven'], ['het drinken', 'drinken'], ['het eten', 'eten'], ['het leven', 'leven'], ['het geld', 'gelden'],
   ['vluchten', 'de vlucht'], ['de ander', 'ander'], ['fout', 'de fout'], ['het vet', 'vet'], ['de mobiel', 'mobiel'],

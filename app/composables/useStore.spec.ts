@@ -491,6 +491,18 @@ describe('the course', () => {
     await vi.waitFor(() => expect(cardsOf(useStore().course.value!).map(c => c.id)).toEqual(['35d89e95-b219-4488-8b50-e01a053cc2f6']));
   });
 
+  it('hands the progress of a card merged away to the card it went into, which keeps its own', async () => {
+    const store = useStore();
+    for (const id of ['jijkan', 'uwil', 'uwilt']) store.rate(id, store.Rating.Good);
+    store.rate('uwilt', store.Rating.Good, 'recall');
+    const kept = store.scheduleOf('uwilt', 'recall');
+    const course = { id: 'root', name: 'Course', cards: [{ id: 'jijkunt', f: 'ты можешь', b: 'jij kunt / jij kan' }, { id: 'uwilt', f: 'вы хотите', b: 'u wilt / u wil' }], merged: { jijkan: 'jijkunt', uwil: 'uwilt' } };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(course)));
+    store.updateSettings({ language: 'ru' });
+    await vi.waitFor(() => expect(['jijkunt', 'jijkan', 'uwilt', 'uwil'].map(id => store.isLearned(id))).toEqual([true, false, true, false]));
+    expect(store.scheduleOf('uwilt', 'recall')).toEqual(kept);
+  });
+
   it("links its notes to its old roots, read in the learner's language", async () => {
     const course = { id: 'root', name: 'Course', cards: [{ id: 'gemak', f: 'лёгкость', b: 'het gemak', n: 'от: mak (ручной)' }], roots: [{ id: 'dfnijojf-lcbj-eeii-ilfa-oabkafdmmcpg', f: 'ручной', b: 'mak', k: 'root' }] };
     const english = { names: {}, cards: { gemak: ['ease', '', 'хэмак', 'from: mak (tame)'], 'dfnijojf-lcbj-eeii-ilfa-oabkafdmmcpg': ['tame', '', 'мак'] } };

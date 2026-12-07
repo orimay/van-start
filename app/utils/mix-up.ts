@@ -1,4 +1,4 @@
-import { isCorrect, normalize, stripMarks, type Leniency } from '@/utils/answer';
+import { FORM_SEPARATOR, isCorrect, normalize, stripMarks, type Leniency } from '@/utils/answer';
 import { lookalikes } from '@/utils/similar';
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -96,11 +96,11 @@ export function suspects<T extends { id: string; b: string }>(card: { b: string 
 /** Text as written, hints and case included: only spacing and trailing punctuation are let go. */
 const written = (text: string) => text.replace(/[‘’´`]/g, "'").replace(/\s+/g, ' ').replace(/[\s.!?;:]+$/, '').trim();
 
-/** The answer, or one of its comma-separated variants, passes `test`. */
+/** The answer, or one of its equal forms, passes `test`. */
 function someVariant(answer: string, test: (variant: string) => boolean) {
   if (test(answer)) return true;
-  if (!answer.includes(',')) return false;
-  for (const variant of answer.split(',')) if (test(variant)) return true;
+  if (!answer.includes(FORM_SEPARATOR)) return false;
+  for (const variant of answer.split(FORM_SEPARATOR)) if (test(variant)) return true;
   return false;
 }
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FORM_SEPARATOR } from './answer';
 
 type Card = { id: string; b: string; f: string; p?: string };
 type Node = { cards?: Card[]; children?: Node[] };
@@ -23,7 +24,9 @@ function verbWords(b: string) {
 describe('a verb card', () => {
   // foto's maken, pijn doen and het licht uitdoen are phrases: a verb tint on them reads as one more verb.
   it('is one verb, with only its subject, zich, particle or preposition around it', () => {
-    const phrases = deck.filter(c => c.p === 'verb' && !c.b.includes(',') && verbWords(c.b).length > 1);
+    // thuis blijven is thuisblijven spelled apart.
+    const isOneVerb = (form: string, forms: string[]) => verbWords(form).length === 1 || forms.includes(form.replaceAll(' ', ''));
+    const phrases = deck.filter(c => c.p === 'verb' && !c.b.includes(',') && !c.b.split(FORM_SEPARATOR).every((form, _, forms) => isOneVerb(form, forms)));
     expect(phrases.map(c => c.b)).toEqual([]);
   });
 });

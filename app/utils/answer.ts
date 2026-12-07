@@ -22,9 +22,12 @@ export function normalize(text: string, leniency: Leniency = STRICT): string {
     .trim();
 }
 
-/** A back such as "de e-mail, de mail" accepts each variant on its own as well as the whole line. */
+/** Equal forms on one back, as "de aardappelen / de aardappels"; a comma stays part of a phrase. */
+export const FORM_SEPARATOR = ' / ';
+
+/** A back such as "de aardappelen / de aardappels" accepts each form on its own as well as the whole line. */
 export function variantsOf(answer: string, leniency: Leniency = STRICT): string[] {
-  const parts = answer.split(',').map(part => normalize(part, leniency)).filter(Boolean);
+  const parts = answer.split(FORM_SEPARATOR).map(part => normalize(part, leniency)).filter(Boolean);
   return [normalize(answer, leniency), ...parts];
 }
 
@@ -38,7 +41,7 @@ export type LetterKind = 'ok' | 'extra' | 'missing';
 /** The input aligned to the closest variant on the most letters in common: right and extra typed letters, each wrong run followed by the letters it misses. */
 export function diffLetters(input: string, answer: string): Array<{ char: string; kind: LetterKind }> {
   const typed = [...input.trim()];
-  const candidates = [answer.trim(), ...answer.split(',').map(s => s.trim())].map(c => [...c]);
+  const candidates = [answer.trim(), ...answer.split(FORM_SEPARATOR).map(s => s.trim())].map(c => [...c]);
   const [target, costs] = candidates.map(c => [c, distances(typed, c)] as const).reduce((best, c) => (c[1][0]![0]! < best[1][0]![0]! ? c : best));
   const same = (i: number, j: number) => typed[i]!.toLowerCase() === target[j]!.toLowerCase();
   const out: Array<{ char: string; kind: LetterKind }> = [];
@@ -94,5 +97,5 @@ export function wordsOf(text: string): string[] {
 /** Typed differently from the answer, but heard the same, as hart and hard. */
 export function soundsLike(input: string, answer: string): boolean {
   const heard = soundOf(input);
-  return heard !== '' && [answer, ...answer.split(',')].some(variant => soundOf(variant) === heard);
+  return heard !== '' && [answer, ...answer.split(FORM_SEPARATOR)].some(variant => soundOf(variant) === heard);
 }

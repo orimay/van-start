@@ -42,6 +42,13 @@ describe('a reference in a note', () => {
     ]);
   });
 
+  it('finds a card by either of its equal forms', () => {
+    const potatoes = buildIndex([{ id: 'aardappels', f: 'картофелины (мн.)', b: 'de aardappelen / de aardappels' }]);
+    const linked = (item: string) => linkSegments(item, potatoes).filter(s => s.link).map(s => s.link);
+    expect(linked('мн. ч.: de aardappels')).toEqual(['aardappels']);
+    expect(linked('мн. ч.: de aardappelen')).toEqual(['aardappels']);
+  });
+
   it('finds a noun named with its article', () => {
     expect(links('уменьш. от: het boek (книга)')).toEqual([['het boek', 'boek']]);
   });

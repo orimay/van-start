@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FORM_SEPARATOR } from './answer';
 import { cardsOf, type DeckCard, type DeckNode } from './deck';
 import { formsOf } from './verb-forms';
 
@@ -7,9 +8,11 @@ const cards: DeckCard[] = cardsOf(JSON.parse(readFileSync('public/deck.json', 'u
 const ORIGIN = /(?:^|; |\n!?)(?:уменьш\. )?от: /;
 // No card for their parts yet: beetje is only ever een beetje, heleboel only een heleboel; boarding is English; zich and the verbs wait for their own cards.
 const NO_PART_CARD = new Set(['een beetje', 'een heleboel', 'de boarding time']);
+/** Equal forms on one back, `de keuze / de keus`, each read on its own. */
+const equalFormsOf = (b: string) => b.split(FORM_SEPARATOR);
 /** A phrase: several words, not a sentence, not a name, not a form of another card. */
 const isPhrase = (c: DeckCard) =>
-  !c.k && c.b.replace(/^(de|het) /, '').includes(' ') && !/[?!.]$/.test(c.b) && !/^[A-Z]/.test(c.b)
+  !c.k && equalFormsOf(c.b).some(form => form.replace(/^(de|het) /, '').includes(' ')) && !/[?!.]$/.test(c.b) && !/^[A-Z]/.test(c.b)
   && !/^(ik|jij|je|hij|zij|ze|u|we|wij|jullie|het) /.test(c.b) && !/^(мн\. ч\.|форма|просьба)/.test(c.n ?? '') && c.b !== 'om ... te';
 
 describe('a phrase card', () => {
@@ -48,7 +51,7 @@ const lemmasOf = (w: string) => {
     ...(w.endsWith('en') ? [w.slice(0, -2)] : []), ...(w.endsWith('s') ? [stem] : [])];
 };
 const wordsOf = (b: string) => b.toLowerCase().replace(/[?!.,]/g, '').split(' ').map(w => w.replace(/^-|-$/g, '')).filter(w => !SKIP.has(w) && /\p{L}/u.test(w) && !/^\d/.test(w));
-const multiWord = cards.filter(c => c.k !== 'sentence' && wordsOf(c.b).length > 1 && partsIn(c.n ?? '', SPLIT.ru!).length && !/мн\. ч\. от: /.test(c.n ?? ''));
+const multiWord = cards.filter(c => c.k !== 'sentence' && equalFormsOf(c.b).some(form => wordsOf(form).length > 1) && partsIn(c.n ?? '', SPLIT.ru!).length && !/мн\. ч\. от: /.test(c.n ?? ''));
 
 /** The words of the card its note does not account for: not named, not a form of a named verb, not glossed, not a compound of those. */
 const unnamedIn = (c: DeckCard) => {

@@ -1,3 +1,4 @@
+import { FORM_SEPARATOR } from '@/utils/answer';
 import { isAffix } from '@/utils/games';
 import type { Kind } from '@/utils/kinds';
 import type { Tag } from '@/utils/tags';
@@ -49,6 +50,8 @@ export interface DeckNode {
   children?: DeckNode[];
   /** Old or bookish words the notes derive from: they open from a link, and no game asks them. */
   roots?: DeckCard[];
+  /** Cards merged into another, by the id of the card they went into: their progress moves over. */
+  merged?: Record<string, string>;
 }
 
 /** A card as the learner sees it: `prompt` is the side shown, `answer` the side recalled. */
@@ -179,8 +182,9 @@ const namesDutch = (russian: string) => (russian.toLowerCase().match(/[a-zà-ÿ]
 /** Words after het that make it the pronoun "it", not an article: `is het zo goed?`, `hoe gaat het met je?`. */
 const IT = new Set('is was zijn ben bent heb hebt heeft niet ook wel nog al leuk goed in uit op aan af mee na weg terug klaar fijn mooi jammer klopt regent sneeuwt gaat duurt kost lukt geeft zit staat ligt zo maar met gepast gesmaakt een even koud altijd nu over begonnen'.split(' '));
 
-/** Each article in a phrase, as the article and the word after it; a noun card's own leading article is not one. */
+/** Each article in a phrase, as the article and the word after it; a noun card's own leading article is not one. Equal forms `A / B` count each. */
 export function articlesOf(phrase: string): string[] {
+  if (phrase.includes(FORM_SEPARATOR)) return [...new Set(phrase.split(FORM_SEPARATOR).flatMap(articlesOf))];
   const words = phrase.match(/[\p{L}'-]+/gu) ?? [];
   const from = /^(de|het)$/i.test(words[0] ?? '') ? 1 : 0;
   return words.slice(0, -1).flatMap((word, i) => {
@@ -199,6 +203,7 @@ export function explainsArticle(item: string, article: string) {
 
 /** Every article a translation shows: a phrase's own leading one too, unlike a noun's. */
 export function shownArticlesOf(phrase: string): string[] {
+  if (phrase.includes(FORM_SEPARATOR)) return [...new Set(phrase.split(FORM_SEPARATOR).flatMap(shownArticlesOf))];
   const words = phrase.match(/[\p{L}'-]+/gu) ?? [];
   const leading = words.length > 2 && /^(de|het)$/i.test(words[0]!) ? [`${words[0]!.toLowerCase()} ${words[1]!.toLowerCase()}`] : [];
   return [...leading, ...articlesOf(phrase)];

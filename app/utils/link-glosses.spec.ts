@@ -16,7 +16,6 @@ const noteIn = (lang: string, card: DeckCard) => (lang === 'ru' ? card.n : overl
 /** Glosses that rightly say what no sense on the linked card says, each with the reason. */
 const REVIEWED: Record<string, string> = {
   'welkom → wel': 'etymology: wel is "well" in the old sense',
-  'makkelijk → gemakkelijk': 'the gloss says how the word was clipped, not what it means',
   'de echtgenoot → echt': 'etymology: echt meant "marriage"',
   'doorverwijzen → door': 'the prefix sense "further", not the preposition',
   'hardop → op': 'op adds no sense of its own',

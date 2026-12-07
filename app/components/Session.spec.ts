@@ -2429,13 +2429,24 @@ describe('review', () => {
     });
   });
 
-  it('brings a slow right answer back like a guess, ungraded but logged as right', async () => {
-    const w = await doMount({ cards: cards(60), stages: ['recall'], retryGap: GROUP, isSlow: () => true });
+  it('puts a slow right answer off, ungraded but logged as right, so one right answer passes it when it comes back', async () => {
+    let slowNow = true;
+    const w = await doMount({ cards: cards(4), stages: ['recall'], isSlow: () => slowNow });
     const slow = promptOf(w);
     await doRecall(w, true);
+    slowNow = false;
     expect(w.emitted('answer')).toBeUndefined();
     expect(w.emitted('show')![0]![0]).toMatchObject({ answer: 'plus' });
-    expect(await answerUntil(w, slow)).toBe(STEP);
+    const pass: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      pass.push(promptOf(w));
+      await doRecall(w, true);
+    }
+    expect(pass).not.toContain(slow);
+    expect(promptOf(w)).toBe(slow);
+    await doRecall(w, true);
+    expect(w.emitted('answer')?.find(([id]) => id === 'c' + slow.slice(1))?.[2]).toBe(true);
+    expect(w.emitted('passed')?.map(([id]) => id)).toContain('c' + slow.slice(1));
   });
 
   it('passes an intro card however long it was looked at', async () => {

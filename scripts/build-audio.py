@@ -29,7 +29,8 @@ RESPELLED = re.compile(r'\b(' + '|'.join(RESPELL) + r')\b', re.I)
 
 
 def spoken(text: str) -> str:
-    plain = re.sub(r'\s+', ' ', re.sub(r'\(.*?\)', '', text)).strip()
+    # Equal forms, 'de aardappelen / de aardappels', are read with a pause between.
+    plain = re.sub(r'\s+', ' ', re.sub(r'\(.*?\)', '', text).replace(' / ', ', ')).strip()
     return RESPELLED.sub(lambda m: RESPELL[m.group(1).lower()], plain)
 
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { articlesOf, explainsArticle as explains, noteLines } from './deck';
+import { articlesOf, explainsArticle as explains, noteLines, shownArticlesOf } from './deck';
 
 interface Card { id: string; b: string; n?: string; p?: string }
 interface Node { cards?: Card[]; children?: Node[] }
@@ -99,6 +99,18 @@ describe('a phrase doing something with een', () => {
 });
 
 const noteItems = (note?: string) => (note ? noteLines(note).map(l => l.text) : []);
+
+describe('the articles of a card of two equal forms', () => {
+  it('are those of each form, its leading one left out', () => {
+    expect(articlesOf('het einde / het eind')).toEqual([]);
+    expect(articlesOf('aan het einde van / aan het eind van')).toEqual(['het einde', 'het eind']);
+  });
+
+  it('shown in a translation are those of each form', () => {
+    expect(shownArticlesOf('de centra / de centrums')).toEqual([]);
+    expect(shownArticlesOf('de laatste dag / de laatste dagen')).toEqual(['de laatste']);
+  });
+});
 
 /** Russian and Turkish have no definite article: a phrase says why it takes een (any one, first mention) or de/het (the known one, a set phrase). English, Spanish, Portuguese and Romanian show it with their own. */
 describe('a phrase with an article', () => {

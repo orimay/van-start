@@ -2,6 +2,7 @@
 // unresolved: an origin part (`от: a + b`) that names a card yet does not link to it.
 // unlinked: a word split into cards (`kletsnat` = `klets` + `nat`, `zelfstandig` = ... + `-ig`) whose note links none of them.
 import { readFileSync } from 'node:fs';
+import { FORM_SEPARATOR } from '../app/utils/answer.ts';
 import { buildIndex, linkSegments } from '../app/utils/links.ts';
 import type { DeckCard, DeckNode } from '../app/utils/deck.ts';
 
@@ -12,8 +13,10 @@ export const cards = flat(deck);
 const index = buildIndex([...cards, ...(deck.roots ?? [])]);
 
 const bare = (b: string) => b.replace(/^(de|het) /, '').toLowerCase();
-const bySide = new Map(cards.map(c => [bare(c.b), c]));
-const nouns = new Set(cards.filter(c => /^(de|het) /.test(c.b)).map(c => c.b.toLowerCase()));
+/** Each spelling a card goes by: both of two equal forms `A / B`. */
+const formsOf = (card: DeckCard) => card.b.split(FORM_SEPARATOR);
+const bySide = new Map(cards.flatMap(c => formsOf(c).map(form => [bare(form), c] as const)));
+const nouns = new Set(cards.flatMap(formsOf).filter(form => /^(de|het) /.test(form)).map(form => form.toLowerCase()));
 /** A part with an article names only a noun card of that article, as the linker reads it. */
 const namesCard = (part: string) => (/^(de|het) /.test(part) ? nouns.has(part.toLowerCase()) : bySide.has(bare(part)));
 const items = (card: DeckCard) => (card.n ?? '').split('\n').flatMap(line => line.replace(/^!/, '').split('; '));
@@ -46,15 +49,13 @@ for (const card of cards) {
 const head = (id: string) => headOf.get(id) ?? id;
 /** Cards spelled alike, `leven` and `het leven`: linking either links the word. */
 const homographs = new Map<string, DeckCard[]>();
-for (const card of cards) homographs.set(bare(card.b), [...(homographs.get(bare(card.b)) ?? []), card]);
+for (const card of cards) for (const form of formsOf(card)) homographs.set(bare(form), [...(homographs.get(bare(form)) ?? []), card]);
 /** Cards two links away at most. */
 const near = (id: string) => new Set([...(graph.get(id) ?? [])].flatMap(n => [n, ...(graph.get(n) ?? [])]));
 
 const words = new Map<string, DeckCard>();
-for (const card of cards) {
-  const w = bare(card.b);
-  if (/^[a-z]{3,}$/.test(w) && !words.has(w)) words.set(w, card);
-}
+for (const card of cards)
+  for (const w of formsOf(card).map(bare)) if (/^[a-z]{3,}$/.test(w) && !words.has(w)) words.set(w, card);
 const prefixes = cards.filter(c => /^[a-z]+-$/.test(c.b)).map(c => ({ text: c.b.slice(0, -1), card: c }));
 const suffixes = cards.filter(c => /^-[a-z]+$/.test(c.b)).map(c => ({ text: c.b.slice(1), card: c }));
 

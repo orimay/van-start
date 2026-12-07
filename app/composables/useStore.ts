@@ -172,6 +172,7 @@ async function loadDeck() {
   // Without its overlay the deck falls back to the Russian side.
   if (overlay?.names && overlay.cards) localize(tree, overlay);
   course.value = withUuids(tree);
+  adoptMerged(course.value.merged ?? {});
   compose();
 }
 
@@ -190,6 +191,30 @@ function saveAdded(next: ReadonlySet<string>) {
   added.value = next;
   void set('added', [...next]);
   compose();
+}
+
+/** Moves `from`'s entry to `to`, unless `to` has its own. */
+function moveEntry<T>(byId: Record<string, T>, from: string, to: string) {
+  if (from in byId && !(to in byId)) byId[to] = byId[from]!;
+  delete byId[from];
+}
+
+/** A card merged into another hands over its progress; the card it went into keeps its own. */
+function adoptMerged(merged: Readonly<Record<string, string>>) {
+  const moving = Object.entries(merged).filter(([from]) => from in progress.value || from in passed.value || from in scores.value);
+  if (!moving.length) return;
+  for (const [from, to] of moving) {
+    moveEntry(progress.value, from, to);
+    for (const game of REVIEW_GAMES) if (reviews.value[game]) moveEntry(reviews.value[game], from, to);
+    moveEntry(passed.value, from, to);
+    moveEntry(scores.value, from, to);
+  }
+  saveProgress();
+  saveReviews();
+  passed.value = { ...passed.value };
+  void set('passed', passed.value);
+  scores.value = { ...scores.value };
+  void set('gameScores', scores.value);
 }
 
 /** Removed cards lose their progress. */

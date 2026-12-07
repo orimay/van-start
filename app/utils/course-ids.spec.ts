@@ -12,6 +12,11 @@ describe('a course read from the served files', () => {
     expect(withUuids(served).roots).toEqual([{ id: '68744114-7968-495c-9799-35d5d1cd7008', f: 'f', b: 'b', k: 'root' }]);
   });
 
+  it('carries the UUIDs of its merged cards', () => {
+    const served = { id: 'root', name: 'Course', merged: { 'giheebbe-hjgi-ejfm-jhjj-dfnfnbmnhaai': 'dfnijojf-lcbj-eeii-ilfa-oabkafdmmcpg' } };
+    expect(withUuids(served).merged).toEqual({ '68744114-7968-495c-9799-35d5d1cd7008': '35d89e95-b219-4488-8b50-e01a053cc2f6' });
+  });
+
   it('keeps an id that is no letter-spelled UUID', () => {
     expect(withUuids({ id: 'root', name: 'Course', cards: [{ id: 'huis', f: 'f', b: 'b' }] })).toEqual({ id: 'root', name: 'Course', cards: [{ id: 'huis', f: 'f', b: 'b' }] });
   });
