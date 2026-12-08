@@ -191,11 +191,12 @@ const game = computed(() => (current.value?.kind === 'card' ? gameOf(current.val
 /** Cards of the game not passed yet, a retried one once. */
 const idsLeft = (items: Item[]) => new Set(items.filter(i => i.kind !== 'card' || !i.skip).flatMap(idsOf));
 /** Shows to the end of the game if every answer from now on is right. */
-const cardsLeft = computed(() => {
-  const pending = queue.value.filter(i => i.kind === 'match' || !i.skip);
+const showsIn = (queue: Item[]) => {
+  const pending = queue.filter(i => i.kind === 'match' || !i.skip);
   const items = pending.map(i => ({ size: i.kind === 'match' ? i.cards.length : 1, rung: i.rung, missedAt: i.missedAt, spacing: i.spacing }));
   return showsLeft(items, { step: step.value, ladder: steps.value, gapAt: (at, rung) => gapOf(rung, at) });
-});
+};
+const cardsLeft = computed(() => showsIn(queue.value));
 /** Cards with nothing left in the queue, out of the stage's cards: a miss holds it still, never pulls it back. */
 const progress = computed(() => {
   const left = idsLeft(queue.value).size;
@@ -447,6 +448,11 @@ function advance(missed: Item[]) {
   const left = new Set(pending.flatMap(idsOf));
   if (!skipped) steppingBack = false;
   for (const id of current.value && !skipped ? idsOf(current.value) : []) if (!left.has(id) && inGroupIds.has(id)) emit('passed', id, stage.value);
+  goOn(rest);
+}
+
+/** On to the next item, else the next game, else the end. */
+function goOn(rest: Item[]) {
   if (idsLeft(rest).size) {
     queue.value = pickFront(rest);
     skipPassed();
@@ -472,7 +478,10 @@ function putOff(alone = false) {
   view.value++;
   // The mix-ups this step found go with it: nothing is missed, and the links it made are undone.
   for (const id of first.state?.linked ?? []) store.unconfuse(first.card.id, id);
-  queue.value = [...pickFront(rest), { ...first, state: undefined, missedAt: step.value, spacing: gapOf(0) }];
+  const spacing = gapOf(0);
+  // Put off by hand: spaced like a miss or not at all; when the rest of the game is shorter, the card waits for another round.
+  if (!alone && showsIn(rest) < spacing) return goOn(rest);
+  queue.value = [...pickFront(rest), { ...first, state: undefined, missedAt: step.value, spacing }];
   skipPassed();
 }
 

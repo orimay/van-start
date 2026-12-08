@@ -1959,12 +1959,12 @@ describe('the known mark', () => {
 });
 
 describe('a card put off', () => {
-  it('comes back after the rest of the deck, ungraded', async () => {
-    const w = await doMount({ cards: cards(4), stages: ['recall'] });
+  it('comes back once the rest has spaced it like a miss, ungraded', async () => {
+    const w = await doMount({ cards: cards(5), stages: ['recall'] });
     const later = promptOf(w);
     await doClick(w, 'later');
     const pass: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       pass.push(promptOf(w));
       await doRecall(w, true);
     }
@@ -1982,11 +1982,10 @@ describe('a card put off', () => {
   });
 
   it('counts as a first attempt when it comes back', async () => {
-    const w = await doMount({ cards: cards(2), stages: ['recall'] });
+    const w = await doMount({ cards: cards(5), stages: ['recall'] });
     const later = promptOf(w);
     await doClick(w, 'later');
-    await doRecall(w, true);
-    await doRecall(w, true);
+    for (let i = 0; i < 5; i++) await doRecall(w, true);
     expect(w.emitted('answer')?.find(([id]) => id === 'c' + later.slice(1))?.[2]).toBe(true);
   });
 
@@ -2019,14 +2018,38 @@ describe('a card put off', () => {
   });
 
   it('comes back without the ring of a missed card when never missed', async () => {
-    const w = await doMount({ cards: cards(2), stages: ['recall'] });
+    const w = await doMount({ cards: cards(5), stages: ['recall'] });
     const later = promptOf(w);
     await doClick(w, 'later');
-    await doRecall(w, true);
+    for (let i = 0; i < 4; i++) await doRecall(w, true);
     expect(promptOf(w)).toBe(later);
     ensureHas(w, 'shows-left', false);
     await doRecall(w, true);
     expect(w.emitted('finished')).toHaveLength(1);
+  });
+
+  it('goes to another round, unasked, when the rest is too short to space it like a miss', async () => {
+    const w = await doMount({ cards: cards(4), stages: ['recall'] });
+    const later = promptOf(w);
+    await doClick(w, 'later');
+    const pass: string[] = [];
+    while (!w.emitted('finished')) {
+      pass.push(promptOf(w));
+      await doRecall(w, true);
+    }
+    expect(pass).toHaveLength(3);
+    expect(pass).not.toContain(later);
+    expect(w.emitted('answer')?.map(([id]) => id)).not.toContain('c' + later.slice(1));
+  });
+
+  it('is asked in the next game when this one is too short to space it', async () => {
+    const w = await doMount({ cards: cards(2), stages: ['recall', 'listen'], announce: true });
+    await doClick(w, 'start-game');
+    const later = promptOf(w);
+    await doClick(w, 'later');
+    await doRecall(w, true);
+    ensureHas(w, 'next-game');
+    expect(w.emitted('passed')?.map(([id]) => id)).not.toContain('c' + later.slice(1));
   });
 
   it('cannot be put off on the intro', async () => {
