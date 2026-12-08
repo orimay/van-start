@@ -635,6 +635,31 @@ describe('a word of several parts', () => {
     const w = await mountSuspended(Prompt, { props: { card: toStudyCard({ id: 'v1', f: 'красивый', b: 'mooi', p: 'adjective' }) } });
     expect(readSenses(w)).toEqual([]);
   });
+
+  /** The card's tint runs left to right through its parts as their names stand: adverb (320°), then adjective (132°).
+   * Halfway (226°) keeps the shorter hue path off red, which reads as a mistake. */
+  const VROEG_TINT = {
+    '--tint-bg': 'linear-gradient(in oklch to right, oklch(0.986 0.024 320), oklch(0.986 0.024 226), oklch(0.986 0.024 132))',
+    '--tint-border': 'linear-gradient(in oklch to right, oklch(0.78 0.1 320), oklch(0.78 0.1 226), oklch(0.78 0.1 132))',
+    '--tint-bg-dark': 'linear-gradient(in oklch to right, oklch(0.25 0.035 320), oklch(0.25 0.035 226), oklch(0.25 0.035 132))',
+    '--tint-border-dark': 'linear-gradient(in oklch to right, oklch(0.6 0.1 320), oklch(0.6 0.1 226), oklch(0.6 0.1 132))',
+  };
+  const tintOf = (w: VueWrapper, id: string) => {
+    const style = w.get<HTMLElement>(`[data-testid="${id}"]`).element.style;
+    return Object.fromEntries(Object.keys(VROEG_TINT).map(name => [name, style.getPropertyValue(name)]));
+  };
+
+  it('runs its fill and border through its parts left to right, on both sides', async () => {
+    const prompt = await mountSuspended(Prompt, { props: { card: toStudyCard(vroeg) } });
+    const dutch = await mountSuspended(Prompt, { props: { card: flip(toStudyCard(vroeg)) } });
+    const answer = await mountSuspended(Answer, { props: { card: toStudyCard(vroeg), silent: true } });
+    expect([tintOf(prompt, 'prompt-card'), tintOf(dutch, 'prompt-card'), tintOf(answer, 'answer-card')]).toEqual([VROEG_TINT, VROEG_TINT, VROEG_TINT]);
+  });
+
+  it('runs no gradient with a single part', async () => {
+    const w = await mountSuspended(Prompt, { props: { card: toStudyCard({ id: 'v1', f: 'красивый', b: 'mooi', p: 'adjective' }) } });
+    expect(Object.values(tintOf(w, 'prompt-card')).filter(Boolean)).toEqual([]);
+  });
 });
 
 describe('the part of speech', () => {

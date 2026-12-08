@@ -2,7 +2,7 @@
 import { watch } from 'vue';
 import { copyText } from '@/utils/copy';
 import { letterCount, unmark, type StudyCard } from '@/utils/deck';
-import { surfaceOf } from '@/utils/surface';
+import { surfaceOf, surfaceStyleOf } from '@/utils/surface';
 import { speak } from '@/utils/speak';
 import { wordsWithAffix } from '@/utils/links';
 
@@ -25,7 +25,7 @@ watch(() => props.hidden, hidden => hidden || props.silent || speak(props.card),
 </script>
 
 <template>
-  <div data-testid="answer-card" class="relative flex min-h-0 flex-1 basis-0 flex-col justify-center-safe overflow-hidden w-full self-stretch rounded-xl border px-3 py-2 shadow-sm border-dashed" :class="[surfaceOf(card), { 'border-solid': !hidden }]">
+  <div data-testid="answer-card" class="relative flex min-h-0 flex-1 basis-0 flex-col justify-center-safe overflow-hidden w-full self-stretch rounded-xl border px-3 py-2 shadow-sm border-dashed" :class="[surfaceOf(card), { 'border-solid': !hidden }]" :style="surfaceStyleOf(card)">
     <div class="flex min-h-0 flex-col items-center gap-1 text-center" :class="{ invisible: hidden }" :aria-hidden="hidden">
     <slot name="above" />
     <p data-testid="answer" :class="right ? 'text-green-700 dark:text-green-600' : 'text-orange-700 dark:text-orange-400'" class="cursor-copy px-7 text-xl font-semibold" @click="hidden || copyText(card.answer)"><KeepAffixes :text="card.answer" /><AffixTag :card="card" :text="card.answer" /></p>

@@ -44,8 +44,29 @@ const SENSE: Record<Kind, string> = {
   adverb: 'text-[oklch(0.5_0.14_320)] dark:text-[oklch(0.78_0.12_320)]',
 };
 
+const HUE = Object.fromEntries(Object.entries(TINT).map(([kind, tint]) => [kind, Number(/_(\d+)\)/.exec(tint)![1])])) as Record<Kind, number>;
+/** A stop halfway between each two parts: the shorter hue path would otherwise run 320° to 132° through red. */
+const huesOf = (parts: Kind[]) => parts.flatMap((part, i) => (i ? [(HUE[parts[i - 1]!] + HUE[part]) / 2, HUE[part]] : [HUE[part]]));
+const gradientOf = (lc: string, hues: number[]) => `linear-gradient(in oklch to right, ${hues.map(hue => `oklch(${lc} ${hue})`).join(', ')})`;
+
+/** The word's parts of speech, once each, in the order its senses stand. */
+export const partsOf = (card: StudyCard) => [...new Set((card.promptSenses ?? card.answerSenses ?? [card.part]).filter((part): part is Kind => !!part))];
+
 /** A card's border and background: each kind looks apart, so one spelling as an affix, a noun or a verb does too (op-, de boeken, boeken). */
-export const surfaceOf = (card: StudyCard) => (card.part ? TINT[card.part] : PLAIN);
+export const surfaceOf = (card: StudyCard) => (partsOf(card).length > 1 ? 'tint-mix' : card.part ? TINT[card.part] : PLAIN);
+
+/** A word of several parts runs its tint left to right through them: vroeg (рано; ранний) goes from adverb to adjective. */
+export function surfaceStyleOf(card: StudyCard) {
+  const parts = partsOf(card);
+  if (parts.length < 2) return undefined;
+  const hues = huesOf(parts);
+  return {
+    '--tint-bg': gradientOf('0.986 0.024', hues),
+    '--tint-border': gradientOf('0.78 0.1', hues),
+    '--tint-bg-dark': gradientOf('0.25 0.035', hues),
+    '--tint-border-dark': gradientOf('0.6 0.1', hues),
+  };
+}
 
 /** The text colour of a sense of this part. */
 export const senseColourOf = (part: Kind) => SENSE[part];
