@@ -35,7 +35,8 @@ def walk(node):
         yield from walk(child)
 
 
-deck = {c['id']: c for c in walk(json.loads((ROOT / 'public' / 'deck.json').read_text()))}
+tree = json.loads((ROOT / 'public' / 'deck.json').read_text())
+deck = {c['id']: c for c in [*walk(tree), *tree.get('roots', [])]}
 for lang in ('en', 'es', 'pt', 'tr', 'ro'):
     rows = json.loads((ROOT / 'public' / 'lang' / f'{lang}.json').read_text())['cards']
     off = [(cid, row[2]) for cid, row in rows.items()

@@ -25,6 +25,21 @@ describe('a phrase card', () => {
   });
 });
 
+/** The same words as a set, so `klopt dat?` meets `dat klopt`. */
+const wordSetOf = (b: string) => [...new Set(b.toLowerCase().replace(/[?!.,]/g, '').split(' '))].sort().join(' ');
+const cardsByWordSet = Map.groupBy(cards, c => wordSetOf(c.b));
+
+describe('a question turning a statement around', () => {
+  it('names the statement or its parts', () => {
+    const turned = cards.filter(c => !c.k && c.b.endsWith('?')).flatMap(question => (cardsByWordSet.get(wordSetOf(question.b)) ?? [])
+      .filter(statement => statement !== question).map(statement => ({ question, statement })));
+    expect(turned.filter(({ question, statement }) => {
+      const named = new Set(partsIn(question.n ?? '', SPLIT.ru!));
+      return !named.has(statement.b) && !partsIn(statement.n ?? '', SPLIT.ru!).every(part => named.has(part));
+    }).map(({ question }) => question.b)).toEqual([]);
+  });
+});
+
 const LANGS = ['en', 'es', 'pt', 'tr', 'ro'] as const;
 const rowsOf = (lang: string): Record<string, string[]> => JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')).cards;
 const SPLIT: Record<string, RegExp> = {

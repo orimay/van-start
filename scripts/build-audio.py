@@ -24,7 +24,7 @@ PARALLEL = 6
 
 # Words the voice gets wrong, respelled so it says them right.
 # Guarded by app/utils/respell.spec.ts, so a rebuild cannot bring the wrong clip back.
-RESPELL = {'garages': 'garaazjes', 'maandelijks': 'maandeluks'}
+RESPELL = {'garages': 'garaazjes', 'maandelijks': 'maandeluks', 'pumps': 'pums'}
 RESPELLED = re.compile(r'\b(' + '|'.join(RESPELL) + r')\b', re.I)
 
 

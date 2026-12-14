@@ -58,6 +58,37 @@ describe('learning', () => {
   });
 });
 
+describe('kin in a game', () => {
+  /** The prompts of one recall game, every answer right. */
+  async function playRecall(list: StudyCard[], seed: string) {
+    const w = await doMount({ cards: list, stages: ['recall'], seed });
+    const seen: string[] = [];
+    while (!w.emitted('finished')) {
+      seen.push(promptOf(w));
+      await doRecall(w, true);
+    }
+    return seen;
+  }
+
+  it('come after the cards they are built on', async () => {
+    givenDeck(cards(5), [], { c0: 'от: a3 (p3) + a4 (p4)' });
+    for (let run = 0; run < 20; run++) {
+      const seen = await playRecall(cards(5), `run${run}`);
+      expect(seen.indexOf('p0')).toBeGreaterThan(Math.max(seen.indexOf('p3'), seen.indexOf('p4')));
+    }
+  });
+
+  it('never follow one another', async () => {
+    givenDeck(cards(5), [], { c2: 'от: a0 (p0)' });
+    useStore().confuse('c1', 'c3');
+    const akin = new Set(['p0 p2', 'p2 p0', 'p1 p3', 'p3 p1']);
+    for (let run = 0; run < 20; run++) {
+      const seen = await playRecall(cards(5), `run${run}`);
+      expect(seen.filter((p, i) => akin.has(`${seen[i - 1]} ${p}`))).toEqual([]);
+    }
+  });
+});
+
 describe('a card mixed up with another', () => {
   it('stays on the card, Remembered off while the mix-up picked on it stands', async () => {
     givenDeck(cards(6));
@@ -2795,10 +2826,11 @@ async function doEnter() {
 }
 
 /** The deck and library holding the session's cards, where answers, spellings and mix-ups are looked up; `off` ids sit in the library alone, switched off. */
-function givenDeck(list: StudyCard[], off: string[] = []) {
+/** `notes`: the deck's note of a card, by id. */
+function givenDeck(list: StudyCard[], off: string[] = [], notes: Record<string, string> = {}) {
   const { deck, library, unconfuse, confusions } = useStore();
   const was = [deck.value, library.value];
-  const all = list.map(c => ({ id: c.id, f: c.prompt, b: c.answer }));
+  const all = list.map(c => ({ id: c.id, f: c.prompt, b: c.answer, ...(notes[c.id] && { n: notes[c.id] }) }));
   library.value = { id: 'root', name: 'root', cards: all };
   deck.value = { id: 'root', name: 'root', cards: all.filter(c => !off.includes(c.id)) };
   onTestFinished(() => {

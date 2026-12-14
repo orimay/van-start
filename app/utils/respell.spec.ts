@@ -8,7 +8,7 @@ const cardsOf = (n: Node): NonNullable<Node['cards']> => [...(n.cards ?? []), ..
 const clipOf = (text: string) => createHash('sha1').update(`nl-NL-FennaNeural|${text}`).digest('hex').slice(0, 16).replace(/./g, d => 'abcdefghijklmnop'[parseInt(d, 16)]!);
 
 /** Words the voice gets wrong, as scripts/build-audio.py respells them. */
-const RESPELLED = { garages: 'garaazjes', maandelijks: 'maandeluks' };
+const RESPELLED = { garages: 'garaazjes', maandelijks: 'maandeluks', pumps: 'pums' };
 
 describe('a respelled word', () => {
   for (const [word, said] of Object.entries(RESPELLED)) {

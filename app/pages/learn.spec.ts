@@ -290,6 +290,21 @@ describe('a group left halfway', () => {
     ensureExists(w, 'shows-left');
   });
 
+  it('meets the words a larger group adds before going on', async () => {
+    useStore().deck.value = { id: 'root', name: 'Root', cards: Array.from({ length: 15 }, (_, i) => ({ id: `k${i}`, f: `p${i}`, b: `a${i}` })) };
+    useStore().updateSettings({ groupSize: 10, games: ['recall'] });
+    const first = await doOpen();
+    await introPrompts(first, 10);
+    await doClick(first, 'start-game');
+    await doRecall(first);
+    await doRecall(first);
+    first.unmount();
+    useStore().updateSettings({ groupSize: 15 });
+    const w = await doMount();
+    await doContinue(w);
+    expect(await introPrompts(w, 5)).toEqual(['p10', 'p11', 'p12', 'p13', 'p14']);
+  });
+
   it('starts afresh at the first game when the words it holds are no longer the group', async () => {
     useStore().updateSettings({ games: ['pronounce', 'recall'], pronounceFirst: true });
     useStore().passed.value = { k2: ['pronounce'], k3: ['pronounce'] };

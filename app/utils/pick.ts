@@ -10,6 +10,8 @@ export interface Pickable {
   missedAt?: number;
   /** Comeback gap of this item, over the state's. */
   spacing?: number;
+  /** Goes by without being shown, so no card waits for it. */
+  unseen?: boolean;
 }
 
 export interface PickState {
@@ -25,6 +27,10 @@ export interface PickState {
   gap?: number;
   /** Fresh items come in queue order; one with higher odds may jump ahead. */
   ordered?: boolean;
+  /** Cards each card is built on: it waits while one of them is still to come, so a phrase never gives its words away. */
+  builtOn?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Cards akin to each, kept off the step right after one another. */
+  akin?: ReadonlyMap<string, ReadonlySet<string>>;
   random?: () => number;
 }
 
@@ -51,8 +57,41 @@ export function weightedIndex(weights: number[], random = Math.random): number {
   return at < 0 ? weights.findLastIndex(w => w > 0) : at;
 }
 
-/** Index of the next item: a missed one once due, else one of the earliest round by freshness, else the oldest miss. */
+type Indexed = readonly [Pickable, number];
+
+const someOf = <T>(values: Iterable<T> | undefined, test: (value: T) => boolean) => {
+  for (const value of values ?? []) if (test(value)) return true;
+  return false;
+};
+
+/** The items left once those failing the test are out; all of them when none would be left. */
+const narrowed = (items: Indexed[], keeps: (item: Pickable) => boolean) => {
+  const kept = items.filter(([item]) => keeps(item));
+  return kept.length ? kept : items;
+};
+
+/** Index of the next item: none built on a card still to come, none akin to the card just shown, none leaving two kin for last, while others are left. */
 export function pickIndex(items: Pickable[], state: PickState): number {
+  const { builtOn, akin, shown, step } = state;
+  if (!builtOn && !akin) return pickAmong(items, state);
+  const toCome = new Set(items.flatMap(item => (item.unseen || item.missedAt !== undefined ? [] : item.ids)));
+  const waits = (item: Pickable) => item.ids.some(id => someOf(builtOn?.get(id), base => toCome.has(base) && !item.ids.includes(base)));
+  const nextToLast = new Set<string>();
+  for (const [id, at] of shown) if (at === step - 1) for (const other of akin?.get(id) ?? []) nextToLast.add(other);
+  const areAkin = (a: Pickable, b: Pickable) => a.ids.some(id => b.ids.some(other => akin?.get(id)?.has(other)));
+  const toShow = items.filter(item => !item.unseen);
+  // Two kin left for last would have to follow one another.
+  const leavesKinForLast = (item: Pickable) => {
+    const rest = toShow.filter(other => other !== item);
+    return rest.length === 2 && areAkin(rest[0]!, rest[1]!);
+  };
+  const preferences = [(item: Pickable) => !waits(item), (item: Pickable) => !item.ids.some(id => nextToLast.has(id)), (item: Pickable) => !leavesKinForLast(item)];
+  const eligible = preferences.reduce(narrowed, items.map((item, i) => [item, i] as const));
+  return eligible[pickAmong(eligible.map(([item]) => item), state)]![1];
+}
+
+/** Index of the next item: a missed one once due, else one of the earliest round by freshness, else the oldest miss. */
+function pickAmong(items: Pickable[], state: PickState): number {
   const random = state.random ?? Math.random;
   const missed = items.map((item, i) => [item, i] as const).filter(([item]) => item.missedAt !== undefined).sort(([a], [b]) => a.missedAt! - b.missedAt!);
   if (state.gap !== undefined) {

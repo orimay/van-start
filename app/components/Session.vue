@@ -129,11 +129,11 @@ const gapOf = (rung: number, at = step.value) => {
   return gap + (gap >= JITTER_FROM ? Math.floor(randomFor('gap', at)() * (Math.floor(gap / 4) + 1)) : 0);
 };
 
-/** Moves the next item to the front; the first look at new cards follows the deck. */
+/** Moves the next item to the front, never one built on a card still to come or akin to the card just shown; the first look at new cards follows the deck. */
 function pickFront(items: Item[]): Item[] {
   if (stage.value === 'intro' || (props.introducing && stageIndex.value === 0) || items.length < 2) return items;
-  const pickables = items.map(i => ({ key: keyOf(i), ids: idsOf(i), round: i.round, missedAt: i.missedAt, spacing: i.spacing }));
-  const at = pickIndex(pickables, { step: step.value, shown, mistakes, odds, gap: steps.value[0], ordered: props.ordered, random: randomFor('pick', step.value) });
+  const pickables = items.map(i => ({ key: keyOf(i), ids: idsOf(i), round: i.round, missedAt: i.missedAt, spacing: i.spacing, unseen: i.kind === 'card' && i.skip }));
+  const at = pickIndex(pickables, { step: step.value, shown, mistakes, odds, gap: steps.value[0], ordered: props.ordered, builtOn: store.builtOn.value, akin: store.akin.value, random: randomFor('pick', step.value) });
   return [items[at]!, ...items.slice(0, at), ...items.slice(at + 1)];
 }
 

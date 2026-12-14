@@ -10,6 +10,7 @@ import { type KindSwitches, shownCards } from '@/utils/kinds';
 import { isOptional, learnedOutOfStudy, studiedCards, type TagSwitches } from '@/utils/tags';
 import { type Confusions, linked, unlinkedWithForms, withBases } from '@/utils/confusions';
 import { basesOf, buildIndex, familyOfWord } from '@/utils/links';
+import { akinOf, builtOnOf } from '@/utils/kin';
 import type { LexilizeCard } from '@/utils/lexilize';
 import type { GameScores, Score } from '@/utils/score';
 import { markReviewed, type ReviewLog } from '@/utils/today';
@@ -86,6 +87,8 @@ const index = computed(() => buildIndex(library.value ? linkable(library.value) 
 const bases = computed(() => basesOf(index.value));
 /** The mix-ups, each one of forms carried to their bases. */
 const mixedUp = computed(() => withBases(confusions.value, bases.value));
+const builtOn = computed(() => builtOnOf(index.value, bases.value));
+const akin = computed(() => akinOf(index.value, bases.value, mixedUp.value));
 /** Cards reviewed while due today, for the day's progress. */
 const reviewLog = shallowRef<ReviewLog>();
 const settings = shallowRef<Settings>({ language: 'en', groupSize: 15, games: [...DEFAULT_GAMES], recallSeconds: 10, ignoreCase: true, ignoreMarks: true });
@@ -389,6 +392,10 @@ export function useStore() {
 
     confusions: mixedUp,
     index,
+    /** The cards each card is built on. */
+    builtOn,
+    /** The cards akin to each: built on one another, linked or mixed up. */
+    akin,
     /** Links two cards the learner mixed up. */
     confuse: (a: string, b: string) => saveConfusions(linked(confusions.value, a, b)),
     unconfuse: (a: string, b: string) => saveConfusions(unlinkedWithForms(confusions.value, a, b, bases.value)),

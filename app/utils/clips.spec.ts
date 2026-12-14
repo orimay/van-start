@@ -8,8 +8,9 @@ const deck: Node = JSON.parse(readFileSync('public/deck.json', 'utf8'));
 const cardsOf = (n: Node): Card[] => [...(n.cards ?? []), ...(n.children ?? []).flatMap(cardsOf)];
 
 /** As scripts/build-audio.py names a clip: the voice and the spoken text, hashed. */
-const RESPELLED: Record<string, string> = { garages: 'garaazjes', maandelijks: 'maandeluks' };
-const spoken = (text: string) => text.replace(/\(.*?\)/g, '').replaceAll(' / ', ', ').replace(/\s+/g, ' ').trim().replace(/\b(garages|maandelijks)\b/gi, w => RESPELLED[w.toLowerCase()]!);
+const RESPELLED: Record<string, string> = { garages: 'garaazjes', maandelijks: 'maandeluks', pumps: 'pums' };
+const RESPELLABLE = new RegExp(`\\b(${Object.keys(RESPELLED).join('|')})\\b`, 'gi');
+const spoken = (text: string) => text.replace(/\(.*?\)/g, '').replaceAll(' / ', ', ').replace(/\s+/g, ' ').trim().replace(RESPELLABLE, w => RESPELLED[w.toLowerCase()]!);
 const clipOf = (text: string) => createHash('sha1').update(`nl-NL-FennaNeural|${spoken(text)}`).digest('hex').slice(0, 16).replace(/./g, d => 'abcdefghijklmnop'[parseInt(d, 16)]!);
 
 describe('every card', () => {

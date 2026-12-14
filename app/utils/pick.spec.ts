@@ -102,6 +102,39 @@ describe('pickIndex', () => {
   });
 });
 
+describe('pickIndex with kin', () => {
+  const builtOn = new Map([['ab', new Set(['a'])]]);
+  const akin = new Map([['a', new Set(['b'])], ['b', new Set(['a'])]]);
+
+  it('holds a card back while a card it is built on is still to come', () => {
+    expect(pickIndex([item('ab'), item('a')], state({ builtOn, random: () => 0 }))).toBe(1);
+    expect(pickIndex([item('ab'), item('a')], state({ builtOn, ordered: true, random: () => 0 }))).toBe(1);
+  });
+
+  it('lets the card come once the card it is built on was shown', () => {
+    expect(pickIndex([item('ab'), item('a', { missedAt: 9 })], state({ builtOn, gap: 10, random: () => 0 }))).toBe(0);
+  });
+
+  it('does not wait for a card going by unseen', () => {
+    expect(pickIndex([item('ab'), { ...item('a'), unseen: true }], state({ builtOn, random: () => 0 }))).toBe(0);
+  });
+
+  it('keeps a card off the step right after its kin while another is left', () => {
+    const shown = new Map([['a', 9]]);
+    expect(pickIndex([item('b'), item('c')], state({ akin, shown, random: () => 0 }))).toBe(1);
+    expect(pickIndex([item('b'), item('c')], state({ akin, shown, ordered: true, random: () => 0 }))).toBe(1);
+  });
+
+  it('never leaves two kin for last', () => {
+    expect(pickIndex([item('c'), item('a'), item('b')], state({ akin, random: () => 0 }))).not.toBe(0);
+    expect(pickIndex([item('c'), item('a'), item('b')], state({ akin, ordered: true, random: () => 0 }))).not.toBe(0);
+  });
+
+  it('shows kin back to back when nothing else is left', () => {
+    expect(pickIndex([item('b')], state({ akin, shown: new Map([['a', 9]]) }))).toBe(0);
+  });
+});
+
 describe('pickIndex in order', () => {
   it('takes the next item when none was missed', () => {
     const items = ['a', 'b', 'c'].map(k => item(k));

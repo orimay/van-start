@@ -127,11 +127,15 @@ const group = computed(() => {
   return (ids ? ids.map(id => reachable.get(id)!) : buildGroup()).map(c => toStudyCard(c));
 });
 
-/** The group of the words not through yet; those `held` count as not through, as they were when their group began. */
+/** Cards through every game; those `held` count as not through, as they were when their group began. */
+const throughOf = (held: Set<string>) => Object.fromEntries(Object.entries(done()).filter(([id]) => !held.has(id)));
+/** The words of the group before mix-ups bring theirs along. */
+const ownGroupOf = (through: ReturnType<typeof done>) => groupOf(sectionCards, through, settings.value.groupSize, settings.value.topUp === 'next' ? followingCards : undefined);
+
+/** The group of the words not through yet. */
 function buildGroup(held = new Set<string>()) {
-  const size = settings.value.groupSize;
-  const through = Object.fromEntries(Object.entries(done()).filter(([id]) => !held.has(id)));
-  return withConfusions(groupOf(sectionCards, through, size, settings.value.topUp === 'next' ? followingCards : undefined), [...reachable.values()].filter(c => !through[c.id]), store.confusions.value, size);
+  const through = throughOf(held);
+  return withConfusions(ownGroupOf(through), [...reachable.values()].filter(c => !through[c.id]), store.confusions.value, settings.value.groupSize);
 }
 /** Each visit opens on the games ahead of its group. */
 const previewing = computed(() => !decided.value && group.value.length > 0);
@@ -174,12 +178,12 @@ function clearResume() {
 /** The learner continued, so the session opens on its game's page. */
 const continued = shallowRef(false);
 
-/** Continuing picks up the saved spot, misses and all, while it is still the group to learn; else builds it afresh from what each word passed. */
+/** Continuing picks up the saved spot, misses and all, while it is still the group to learn; else builds it afresh from what each word passed, so words a larger group adds are met first. */
 function resume() {
   continued.value = started;
-  // Still the group to learn when it holds the first word to learn, counting its own words as they were; mix-ups made since may have added others.
-  const first = buildGroup(new Set(saved?.ids))[0]?.id;
-  if (saved?.at && first && saved.ids.includes(first)) return restore();
+  // Still the group to learn when it holds every word of the group, counting its own words as they were; mix-ups made since may have added others.
+  const own = saved ? ownGroupOf(throughOf(new Set(saved.ids))) : [];
+  if (saved?.at && own.length && own.every(c => saved!.ids.includes(c.id))) return restore();
   decided.value = true;
 }
 
