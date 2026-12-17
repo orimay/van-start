@@ -2447,6 +2447,17 @@ describe('review', () => {
     expect(progressOf(w)).toBe(25);
   });
 
+  it('shows the progress of the game on screen, not of the lesson', async () => {
+    const w = await doMount({ cards: cards(2), stages: ['recall', 'recall'], retryGap: GAP });
+    await doRecall(w, true);
+    expect(progressOf(w)).toBe(50);
+    await doRecall(w, true);
+    await doClick(w, 'start-game');
+    expect(progressOf(w)).toBe(0);
+    await doRecall(w, true);
+    expect(progressOf(w)).toBe(50);
+  });
+
   it('brings a miss back after four cards', async () => {
     for (let run = 0; run < 10; run++) {
       const w = await doMount({ cards: cards(12), stages: ['recall'], retryGap: GROUP, seed: `gap${run}` });

@@ -187,7 +187,6 @@ const hint = computed(() => (meeting.value ? 'Remember the new cards: read the m
 const gameOf = (id: string, at = stage.value) => props.games?.[id] ?? at;
 /** The game on screen: the current card's own, else the stage's. */
 const game = computed(() => (current.value?.kind === 'card' ? gameOf(current.value.card.id) : stage.value));
-/** Share of the session done: whole stages plus the part of this one, retries not counted. */
 /** Cards of the game not passed yet, a retried one once. */
 const idsLeft = (items: Item[]) => new Set(items.filter(i => i.kind !== 'card' || !i.skip).flatMap(idsOf));
 /** Shows to the end of the game if every answer from now on is right. */
@@ -197,12 +196,8 @@ const showsIn = (queue: Item[]) => {
   return showsLeft(items, { step: step.value, ladder: steps.value, gapAt: (at, rung) => gapOf(rung, at) });
 };
 const cardsLeft = computed(() => showsIn(queue.value));
-/** Cards with nothing left in the queue, out of the stage's cards: a miss holds it still, never pulls it back. */
-const progress = computed(() => {
-  const left = idsLeft(queue.value).size;
-  const cardsInStage = props.cards.length || 1;
-  return (stageIndex.value + Math.max(0, 1 - left / cardsInStage)) / props.stages.length;
-});
+/** Share of the game on screen done: cards with nothing left in the queue, out of its cards; a miss holds it still, never pulls it back. The lesson's games are counted apart. */
+const progress = computed(() => Math.max(0, 1 - idsLeft(queue.value).size / (props.cards.length || 1)));
 const current = computed(() => queue.value[0]);
 const knownIds = props.known && new Set(props.known);
 const isKnown = (id: string) => knownIds?.has(id) ?? true;

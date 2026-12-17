@@ -25,6 +25,7 @@ describe('the forms of a verb', () => {
     ['zich voorstellen', ['stel je voor', 'ik stel me voor']],
     ['uitgaan', ['hij uitgaat', 'wij uitgaan']],
     ['zich aankleden', ['hij zich aankleedt']],
+    ['appen', ['ik app', 'hij appt', 'ik appte', 'geappt', 'ik heb geappt']],
   ])('of %s hold the ones it is written as', (verb, written) => {
     const forms = formsOf(verb);
     expect(written.filter(f => !forms.has(f))).toEqual([]);

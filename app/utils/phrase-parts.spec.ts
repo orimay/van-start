@@ -6,18 +6,19 @@ import { formsOf } from './verb-forms';
 
 const cards: DeckCard[] = cardsOf(JSON.parse(readFileSync('public/deck.json', 'utf8')) as DeckNode);
 const ORIGIN = /(?:^|; |\n!?)(?:уменьш\. )?от: /;
-// No card for their parts yet: beetje is only ever een beetje, heleboel only een heleboel; boarding is English; zich and the verbs wait for their own cards.
-const NO_PART_CARD = new Set(['een beetje', 'een heleboel', 'de boarding time']);
+// No card for their parts yet: beetje is only ever een beetje, heleboel only een heleboel; boarding is English; the grammar terms are made of words with no card.
+const NO_PART_CARD = new Set(['een beetje', 'een heleboel', 'de boarding time', 'het bijvoeglijk naamwoord', 'het voltooid deelwoord', 'het demonstratief pronomen']);
 /** Equal forms on one back, `de keuze / de keus`, each read on its own. */
 const equalFormsOf = (b: string) => b.split(FORM_SEPARATOR);
-/** A phrase: several words, not a sentence, not a name, not a form of another card. */
+/** A name, `Den Haag`: every word capitalised. */
+const isName = (b: string) => /^\p{Lu}\S*(?: \p{Lu}\S*)*$/u.test(b);
+/** A phrase: several words in every form, not a sentence, not a name. */
 const isPhrase = (c: DeckCard) =>
-  !c.k && equalFormsOf(c.b).some(form => form.replace(/^(de|het) /, '').includes(' ')) && !/[?!.]$/.test(c.b) && !/^[A-Z]/.test(c.b)
-  && !/^(ik|jij|je|hij|zij|ze|u|we|wij|jullie|het) /.test(c.b) && !/^(мн\. ч\.|форма|просьба)/.test(c.n ?? '') && c.b !== 'om ... te';
+  (!c.k || c.k === 'combination') && equalFormsOf(c.b).every(form => form.replace(/^(de|het) /, '').includes(' ')) && !isName(c.b);
 
 describe('a phrase card', () => {
   it('names the cards it is made of', () => {
-    expect(cards.filter(c => isPhrase(c) && !NO_PART_CARD.has(c.b) && !ORIGIN.test(c.n ?? '')).map(c => c.b)).toEqual([]);
+    expect(cards.filter(c => isPhrase(c) && !NO_PART_CARD.has(c.b) && !partsIn(c.n ?? '', SPLIT.ru!).length).map(c => c.b)).toEqual([]);
   });
 
   it('is exempt only while it has no part card', () => {

@@ -26,6 +26,8 @@ const REVIEWED: Record<string, string> = {
   'aanstaande → aanstaan': 'the old sense "to be imminent" lives on only in the participle',
   'matig → de maat': 'the sense "measure" lives in the note of de maat, not its glosses',
   'wat vervelend → wat': 'exclamative wat is "how", a sense only the phrase has',
+  'wat dacht u van deze? → van': 'denken van is "to think of", a sense only the phrase has',
+  'ik heb er zin in → er': 'er stands for "it" with in, a sense the er card does not teach',
   'thuis → te': 'etymology: te meant "at"',
   'de tandpasta → de pasta': 'the compound takes the "paste" sense of pasta, not the food',
   'middelbaar → het middel': 'etymology: middel meant "middle"',

@@ -45,6 +45,8 @@ const IRREGULAR: Record<string, { ik: string[]; jij: string[]; hij: string[]; u?
   mogen: { ik: ['mag'], jij: ['mag'], hij: ['mag'] },
 };
 const SHORT = new Set(['gaan', 'staan', 'doen', 'zien', 'slaan', 'zijn']);
+/** Loans keeping the double consonant of their source word: appen → ik app. */
+const KEEPS_DOUBLE = new Set(['appen']);
 const SEPARABLE = ['aan', 'achter', 'af', 'bij', 'binnen', 'dicht', 'door', 'in', 'klaar', 'kwijt', 'langs', 'mee', 'mis', 'na', 'neer', 'om', 'onder', 'op', 'open', 'over', 'rond', 'samen', 'stil', 'stuk', 'terecht', 'terug', 'thuis', 'toe', 'uit', 'vast', 'voor', 'weg', 'er', 'eruit', 'ervoor', 'kennis', 'deel', 'plaats', 'schoon', 'goed', 'les', 'feest'];
 const INSEPARABLE = ['be', 'ge', 'her', 'ont', 'ver', 'er', 'onder', 'over', 'mis', 'voor', 'door', 'vol'];
 const PRONOUNS = { ik: ['ik'], jij: ['jij', 'je'], u: ['u'], hij: ['hij', 'zij', 'ze', 'het', 'men'], plural: ['wij', 'we', 'jullie', 'zij', 'ze'] };
@@ -53,7 +55,7 @@ const PRONOUNS = { ik: ['ik'], jij: ['jij', 'je'], u: ['u'], hij: ['hij', 'zij',
 function stemsOf(infinitive: string): string[] {
   const bare = SHORT.has(infinitive) ? infinitive.replace(/a?n$/, '') : infinitive.replace(/en$/, '');
   const doubled = bare.match(/^(.*[^aeiou]|)([aeou])([^aeiouwj])$/);
-  const raw = /([^aeiou])\1$/.test(bare) ? [bare.slice(0, -1)] : [bare, ...(doubled ? [`${doubled[1]}${doubled[2]}${doubled[2]}${doubled[3]}`] : [])];
+  const raw = /([^aeiou])\1$/.test(bare) ? [KEEPS_DOUBLE.has(infinitive) ? bare : bare.slice(0, -1)] : [bare, ...(doubled ? [`${doubled[1]}${doubled[2]}${doubled[2]}${doubled[3]}`] : [])];
   // houden: ik hou next to ik houd.
   return raw.flatMap(s => (s.endsWith('oud') ? [s, s.slice(0, -1)] : [s])).map(s => s.replace(/v$/, 'f').replace(/z$/, 's'));
 }
