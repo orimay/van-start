@@ -182,24 +182,38 @@ function clearResume() {
 /** The learner continued, so the session opens on its game's page. */
 const continued = shallowRef(false);
 
-/** Continuing picks up the saved spot, misses and all, while it is still the group to learn; else builds it afresh from what each word passed, so words a larger group adds are met first. */
+/** Continuing keeps the saved group, misses and all, while it is still the group to learn, and opens on the earliest game a word of it has not passed; else builds it afresh from what each word passed, so words a larger group adds are met first. */
 function resume() {
   continued.value = started;
+  decided.value = true;
   // Still the group to learn when it holds every word of the group, counting its own words as they were; mix-ups made since may have added others.
   const own = saved ? ownGroupOf(throughOf(new Set(saved.ids))) : [];
-  if (saved?.at && own.length && own.every(c => saved!.ids.includes(c.id))) return restore();
-  decided.value = true;
+  if (!saved?.at || !own.length || !own.every(c => saved!.ids.includes(c.id))) return;
+  keepSavedGroup(saved);
+  const earliest = stages.findIndex(s => saved!.ids.some(id => !hasPassed(store.passed.value[id], s, store.scores.value[id]) && store.playedIn(id, s)));
+  if (earliest < 0 || earliest >= saved.stage) return restoreSpot(saved);
+  startAt.value = earliest;
+  // The misses of the game left go back on their ladder when it comes round again.
+  for (const item of saved.at.queue) if (!item.match && item.rung !== undefined) saveRung(item.ids[0]!, stages[saved.at.stage]!, item.rung);
+}
+
+function keepSavedGroup(spot: Resume) {
+  resumeIds.value = spot.ids;
+  typeMistakes = new Set(spot.typeMistakes);
+  answered = true;
 }
 
 /** An update's reload picks up at the very card it left. */
 function restore() {
   decided.value = true;
   if (!saved) return;
-  resumeIds.value = saved!.ids;
-  startAt.value = saved!.stage;
-  resumeAt.value = saved!.at;
-  typeMistakes = new Set(saved!.typeMistakes);
-  answered = true;
+  keepSavedGroup(saved);
+  restoreSpot(saved);
+}
+
+function restoreSpot(spot: Resume) {
+  startAt.value = spot.stage;
+  resumeAt.value = spot.at;
 }
 
 /** Each game's passed words, lined up the same way in every game, drawn as a few runs however large the group. */

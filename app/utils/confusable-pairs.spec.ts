@@ -25,7 +25,7 @@ const DIFFERENT = new Set([
 ]);
 
 // Pairs learners mix up though their fronts differ: one Russian word covers both
-const MIXED = [['het spel', 'de game'], ['hoog', 'lang'], ['hoge', 'lange'], ['zich', 'zichzelf'], ['praten', 'spreken'], ['allebei', 'beiden'], ['allebei', 'beide'], ['leiden', 'lijden'], ['het pak', 'pak'], ['de bladen', 'de bladeren'], ['letten op', 'opletten']];
+const MIXED = [['het spel', 'de game'], ['hoog', 'lang'], ['hoge', 'lange'], ['zich', 'zichzelf'], ['praten', 'spreken'], ['allebei', 'beiden'], ['allebei', 'beide'], ['leiden', 'lijden'], ['het pak', 'pak'], ['de bladen', 'de bladeren'], ['letten op', 'opletten'], ['met ze', 'met haar'], ['met ze', 'ermee']];
 
 const bases = deck.filter(isBase);
 const keyOf = (a: Card, b: Card) => [a.b, b.b].sort().join('|');
@@ -89,5 +89,36 @@ describe('a look-alike a note warns about', () => {
       .filter(item => item.split(' — ').length === 2 && [...confusables(card)].includes(item.split(' — ')[0]!))
       .map(item => `${card.b}: ${item}`));
     expect(doubled).toEqual([]);
+  });
+});
+
+type Overlay = { cards: Record<string, string[]> };
+const IDS = new Map(deck.map(card => [card, (card as Card & { id: string }).id]));
+/** Each language's front and note of a card, and how its notes name a look-alike. */
+const SIDES = [
+  { lang: 'ru', label: 'не путать с: ', sides: (card: Card) => [card.f, card.n ?? ''] },
+  ...([['en', "don't confuse with: "], ['es', 'no confundir con: '], ['pt', 'não confundir com: '], ['ro', 'a nu se confunda cu: '], ['tr', 'karıştırma: ']] as const).map(([lang, label]) => {
+    const rows = (JSON.parse(readFileSync(`public/lang/${lang}.json`, 'utf8')) as Overlay).cards;
+    return { lang, label, sides: (card: Card) => [rows[IDS.get(card)!]?.[0] ?? '', rows[IDS.get(card)!]?.[3] ?? ''] };
+  }),
+];
+const plainOf = (text: string) => text.toLowerCase().replace(/ё/g, 'е').trim();
+/** A front's senses, their hints dropped, and each hint's own pieces. */
+const sensesOf = (front: string) => new Set([
+  ...front.split(/[;,](?![^(]*\))/).map(sense => plainOf(sense.replace(/\s*\(.*$/, ''))),
+  ...[...front.matchAll(/\(([^()]*)\)/g)].flatMap(([, hint]) => hint!.split(/[;,]/).map(plainOf)),
+].filter(Boolean));
+
+describe.each(SIDES)('a look-alike named in $lang', ({ label, sides }) => {
+  it('is glossed by a sense the card itself lacks', () => {
+    const same = deck.flatMap((card) => {
+      const [front, note] = sides(card);
+      const own = sensesOf(front!);
+      return note!.split('\n').flatMap(line => line.split('; ')).filter(item => item.startsWith(label))
+        .flatMap(item => item.slice(label.length).split(/, (?![^(]*\))/))
+        .filter(named => / \(([^()]*)\)$/.test(named) && / \(([^()]*)\)$/.exec(named)![1]!.split(/[;,]/).map(plainOf).every(piece => own.has(piece)))
+        .map(named => `${card.b} -> ${named}`);
+    });
+    expect(same).toEqual([]);
   });
 });

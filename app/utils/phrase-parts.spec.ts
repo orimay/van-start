@@ -4,7 +4,8 @@ import { FORM_SEPARATOR } from './answer';
 import { cardsOf, type DeckCard, type DeckNode } from './deck';
 import { formsOf } from './verb-forms';
 
-const cards: DeckCard[] = cardsOf(JSON.parse(readFileSync('public/deck.json', 'utf8')) as DeckNode);
+const deck = JSON.parse(readFileSync('public/deck.json', 'utf8')) as DeckNode;
+const cards: DeckCard[] = cardsOf(deck);
 const ORIGIN = /(?:^|; |\n!?)(?:уменьш\. )?от: /;
 // No card for their parts yet: beetje is only ever een beetje, heleboel only een heleboel; boarding is English; the grammar terms are made of words with no card.
 const NO_PART_CARD = new Set(['een beetje', 'een heleboel', 'de boarding time', 'het bijvoeglijk naamwoord', 'het voltooid deelwoord', 'het demonstratief pronomen']);
@@ -152,7 +153,7 @@ const cardByForm = new Map(cards.flatMap(card => [card.b, ...equalFormsOf(card.b
 
 describe('a card in a lesson', () => {
   it('comes after the cards it is made of', () => {
-    const early = lessonsOf(JSON.parse(readFileSync('public/deck.json', 'utf8')) as DeckNode).flatMap(lesson => lesson.flatMap((card, at) =>
+    const early = lessonsOf(deck).flatMap(lesson => lesson.flatMap((card, at) =>
       partsIn(card.n ?? '', SPLIT.ru!).map(part => cardByForm.get(part)).filter(part => part && part !== card && lesson.indexOf(part) > at).map(part => `${card.b} → ${part!.b}`)));
     expect(early).toEqual([]);
   });

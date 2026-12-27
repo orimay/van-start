@@ -292,6 +292,23 @@ describe('a group left halfway', () => {
     expect(w.get('[data-testid="stage"]').text()).toContain('Speaking');
   });
 
+  it('continues at the earliest game a word of it has not passed', async () => {
+    useStore().updateSettings({ games: ['recallNative', 'recall'] });
+    const before = await doOpen();
+    for (let i = 0; i < cards.length; i++) await doClick(before, 'next');
+    await doClick(before, 'start-game');
+    await doClick(before, 'reveal');
+    await doClick(before, 'forgot');
+    for (let i = 0; i < 40 && !before.find('[data-testid="start-game"]').exists(); i++) await doRecall(before);
+    await doClick(before, 'start-game');
+    expect(before.get('[data-testid="stage"]').text()).toContain('Speaking');
+    await doRecall(before);
+    before.unmount();
+    const w = await doMount();
+    await doClick(w, 'resume');
+    expect(w.get('[data-testid="stage"]').text()).toContain('Reading');
+  });
+
   it('continues listening with the word hidden', async () => {
     useStore().updateSettings({ games: ['recallNative', 'listen'] });
     const before = await doOpen();
