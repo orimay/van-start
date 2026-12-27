@@ -3,7 +3,7 @@ import { type CardInput, createEmptyCard, fsrs, type Grade, Rating, State } from
 import { computed, shallowRef, triggerRef } from 'vue';
 import { withUuids } from '@/utils/course-ids';
 import { CUSTOM_ID, emptyCustom } from '@/utils/custom';
-import { cardsOf, type DeckNode, isEarless, linkable, sectionCardsOf } from '@/utils/deck';
+import { cardsOf, type DeckNode, followingCardsOf, isEarless, linkable, sectionCardsOf } from '@/utils/deck';
 import { applyEdits, type Edits, noEdits } from '@/utils/edits';
 import { frozenIn } from '@/utils/frozen';
 import { type KindSwitches, shownCards } from '@/utils/kinds';
@@ -106,10 +106,10 @@ const hidden = computed(() => {
   return new Set(cardsOf(library.value).filter(c => !shown.has(c.id)).map(c => c.id));
 });
 /** The frozen sections, their subsections included, and their cards. */
-const frozen = computed(() => deck.value ? frozenIn(deck.value, settings.value.frozen ?? []) : { sections: new Set<string>(), cards: new Set<string>() });
+const frozen = computed(() => (deck.value ? frozenIn(deck.value, settings.value.frozen ?? []) : new Set<string>()));
 /** The studied cards by id: the words met in a section resolve here, so one switched off drops out. */
 const studiedById = computed(() => new Map(deck.value ? cardsOf(deck.value).map(c => [c.id, c]) : []));
-const isSectionFrozen = (node: DeckNode) => frozen.value.sections.has(node.id);
+const isSectionFrozen = (node: DeckNode) => frozen.value.has(node.id);
 /** The card plays the game. */
 const playedIn = (id: string, game: string) => playsIn(earless.value.has(id), game);
 
@@ -363,10 +363,11 @@ export function useStore() {
     removeFromStudy: (id: string) => saveAdded(new Set([...added.value].filter(other => other !== id))),
     isThrough,
     isStarted,
-    isFrozen: (sectionId: string) => frozen.value.sections.has(sectionId),
-    isCardFrozen: (id: string) => frozen.value.cards.has(id),
+    isFrozen: (sectionId: string) => frozen.value.has(sectionId),
     /** What the section teaches, the words of other chapters met in it included; `open` leaves frozen sections out. */
     sectionCards: (node: DeckNode, open = false) => sectionCardsOf(node, studiedById.value, open ? isSectionFrozen : undefined),
+    /** What the open sections after it teach: a word frozen in its own section still follows where it is met in an open one. */
+    followingCards: (node: DeckNode) => (deck.value ? followingCardsOf(deck.value, node, studiedById.value, isSectionFrozen) : []),
     freeze(sectionId: string) {
       updateSettings({ frozen: [...new Set([...(settings.value.frozen ?? []), sectionId])] });
     },

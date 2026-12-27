@@ -132,6 +132,22 @@ describe('a word of another chapter met in the section', () => {
     expect(await introPrompts(await doOpen('1'), 2)).toEqual(['b1', 'a1']);
   });
 
+  it('is topped up from a section after where it is met, while its own section is frozen', async () => {
+    const store = useStore();
+    store.deck.value = {
+      id: 'root', name: 'Root',
+      children: [
+        { id: 'x', name: 'X', cards: [{ id: 'x1', f: 'x1', b: 'x1' }] },
+        { id: 'a', name: 'A', cards: [{ id: 'a1', f: 'a1', b: 'a1' }] },
+        { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1' }], also: ['a1'] },
+      ],
+    };
+    store.freeze('a');
+    onTestFinished(() => store.unfreeze('a'));
+    store.updateSettings({ groupSize: 3, topUp: 'next' });
+    expect(await introPrompts(await doOpen('0'), 3)).toEqual(['x1', 'b1', 'a1']);
+  });
+
   it('is not topped up twice from the words that follow', async () => {
     const store = useStore();
     store.deck.value = {

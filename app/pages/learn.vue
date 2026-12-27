@@ -2,7 +2,7 @@
 import { computed, shallowRef } from 'vue';
 import type { Position, Stage } from '@/components/Session.vue';
 import { withConfusions } from '@/utils/confusions';
-import { byFrequency, following, nextGroup as groupOf } from '@/utils/group';
+import { byFrequency, nextGroup as groupOf } from '@/utils/group';
 import { sessionScore } from '@/utils/score';
 import { cardsOf, nodeAt, toStudyCard } from '@/utils/deck';
 import { takeUpdateReload } from '@/utils/update-reload';
@@ -68,13 +68,13 @@ function isStarted(id: string) {
 const NO_RECORD = { lapses: 0, difficulty: 0 };
 /** Cards with nothing left to learn: the rest join groups. */
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));
-const followingCards = following(cardsOf(root), cardsOf(node)).filter(c => !store.isCardFrozen(c.id) && !sectionIds.has(c.id));
+const followingCards = store.followingCards(node).filter(c => !sectionIds.has(c.id));
 /** Fixed for the visit: new words are taken in deck order, or the most frequent first. */
 const inOrder = settings.value.order === 'frequency' ? byFrequency : <T,>(cards: T[]) => cards;
 const sectionInOrder = inOrder(sectionCards);
 const followingInOrder = inOrder(followingCards);
 /** Cards a group of this section can hold: its own, the following ones it is topped up with, and any a mix-up brings along. */
-const reachable = new Map([...cardsOf(root).filter(c => !store.isCardFrozen(c.id)), ...sectionCards].map(c => [c.id, c]));
+const reachable = new Map([...store.sectionCards(root, true), ...sectionCards].map(c => [c.id, c]));
 /** Cards linked to a mix-up: a group may hold them on top of its top-up. */
 const mixedUp = new Set(Object.keys(store.confusions.value));
 

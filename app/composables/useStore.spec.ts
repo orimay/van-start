@@ -448,7 +448,7 @@ describe('a frozen section', () => {
   it('freezes its subsections and cards, and keeps that in the settings', () => {
     const store = useStore();
     store.freeze('cold');
-    expect([store.isFrozen('cold'), store.isFrozen('colder'), store.isFrozen(CUSTOM_ID), ['own', 'ice', 'snow'].map(store.isCardFrozen), store.settings.value.frozen]).toEqual([true, true, false, [false, true, true], ['cold']]);
+    expect([store.isFrozen('cold'), store.isFrozen('colder'), store.isFrozen(CUSTOM_ID), openOf(['own', 'ice', 'snow']), store.settings.value.frozen]).toEqual([true, true, false, ['own'], ['cold']]);
   });
 
   it('keeps reviewing what was learned in it', () => {
@@ -461,7 +461,7 @@ describe('a frozen section', () => {
     const store = useStore();
     store.freeze('cold');
     store.unfreeze('cold');
-    expect([store.isCardFrozen('snow'), store.settings.value.frozen]).toEqual([false, []]);
+    expect([openOf(['snow']), store.settings.value.frozen]).toEqual([['snow'], []]);
   });
 });
 
@@ -512,3 +512,10 @@ describe('the course', () => {
     expect(useStore().index.value.byId.get('35d89e95-b219-4488-8b50-e01a053cc2f6')?.f).toBe('tame');
   });
 });
+
+/** Those of the ids a learner can still take new: in no frozen section. */
+function openOf(ids: string[]) {
+  const store = useStore();
+  const open = new Set(store.sectionCards(store.deck.value!, true).map(c => c.id));
+  return ids.filter(id => open.has(id));
+}

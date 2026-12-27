@@ -138,6 +138,19 @@ export function sectionCardsOf(node: DeckNode, byId: ReadonlyMap<string, DeckCar
   return walk(node).filter(isFirst);
 }
 
+/** What the sections after `node` teach, in deck order: where a section tops its groups up from. */
+export function followingCardsOf(root: DeckNode, node: DeckNode, byId: ReadonlyMap<string, DeckCard>, isSetAside: (node: DeckNode) => boolean = keepAll): DeckCard[] {
+  const sectionsAfter: DeckNode[] = [];
+  let isPast = false;
+  const walk = (n: DeckNode): void => {
+    if (isPast) return void sectionsAfter.push(n);
+    if (n.id === node.id) return void (isPast = true);
+    n.children?.forEach(walk);
+  };
+  walk(root);
+  return sectionCardsOf({ id: '', name: '', children: sectionsAfter }, byId, isSetAside);
+}
+
 /** Every card a note can link to: the course's, then its old roots. */
 export const linkable = (node: DeckNode): DeckCard[] => [...cardsOf(node), ...(node.roots ?? [])];
 

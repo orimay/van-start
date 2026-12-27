@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { following, isShort, nextGroup } from './group';
+import { isShort, nextGroup } from './group';
 
 const ids = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `c${from + i}` }));
 
@@ -44,15 +44,6 @@ describe('next group', () => {
     });
   });
 
-  describe('following cards', () => {
-    it('are the deck cards after the last card of the section', () => {
-      expect(following(ids(6), ids(2, 2)).map(c => c.id)).toEqual(['c4', 'c5']);
-    });
-
-    it('are none for an empty section', () => {
-      expect(following(ids(3), [])).toEqual([]);
-    });
-  });
 
   describe('short', () => {
     it('holds when fewer unlearned cards are left than the size', () => {

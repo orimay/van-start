@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cardsOf, linkable, sectionCardsOf, splitAffix, toStudyCard } from './deck';
+import { cardsOf, followingCardsOf, linkable, sectionCardsOf, splitAffix, toStudyCard } from './deck';
 import type { DeckNode } from './deck';
 import { play } from './play';
 import { speak } from './speak';
@@ -122,6 +122,14 @@ describe('the cards of a section', () => {
 
   it('leave out a section set aside, with the words met in it', () => {
     expect(ids(deck.children![1]!, node => node.id === '2a')).toEqual(['c', 'a']);
+  });
+
+  it('after a section are those of the sections after it, the words met there included', () => {
+    expect(followingCardsOf(deck, deck.children![0]!, byId).map(c => c.id)).toEqual(['c', 'a', 'd', 'b']);
+  });
+
+  it('after a section leave out a section set aside', () => {
+    expect(followingCardsOf(deck, deck.children![0]!, byId, node => node.id === '2a').map(c => c.id)).toEqual(['c', 'a']);
   });
 
   it('keep a word met in the section when its own section is set aside', () => {

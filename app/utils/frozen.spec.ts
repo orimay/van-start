@@ -12,16 +12,15 @@ const tree: DeckNode = {
 };
 
 describe('a frozen section', () => {
-  it('freezes its subsections and every card under it', () => {
-    const { sections, cards } = frozenIn(tree, ['a']);
-    expect([[...sections], [...cards]]).toEqual([['a', 'aa'], ['a1', 'aa1']]);
+  it('freezes its subsections', () => {
+    expect([...frozenIn(tree, ['a'])]).toEqual(['a', 'aa']);
   });
 
   it('leaves the rest alone, and nothing is frozen by default', () => {
-    expect([[...frozenIn(tree, ['aa']).cards], [...frozenIn(tree, []).cards]]).toEqual([['aa1'], []]);
+    expect([[...frozenIn(tree, ['aa'])], [...frozenIn(tree, [])]]).toEqual([['aa'], []]);
   });
 
   it('is ignored once gone from the deck', () => {
-    expect([...frozenIn(tree, ['gone']).sections]).toEqual([]);
+    expect([...frozenIn(tree, ['gone'])]).toEqual([]);
   });
 });

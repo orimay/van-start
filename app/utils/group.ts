@@ -30,12 +30,6 @@ export function isShort(cards: { id: string }[], progress: Progress, size: numbe
   return left > 0 && left < topUpTo(left, size);
 }
 
-/** Deck cards after the section's last one: a.b is followed by b's own cards, then b.a, then b.b. */
-export function following<T extends { id: string }>(deck: T[], section: T[]): T[] {
-  const last = section.at(-1);
-  if (!last) return [];
-  return deck.slice(deck.findIndex(c => c.id === last.id) + 1);
-}
 
 /** The learner's own cards carry no frequency: they come first, as they were added to be learned. */
 const zOf = (card: { z?: number }) => card.z ?? Infinity;
