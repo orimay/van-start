@@ -90,7 +90,7 @@ export interface StudyCard {
   /** An affix's example word broken into its parts. */
   breakdown?: string;
   /** What kind of word it is, so its card is tinted apart from the same spelling of another kind. */
-  part?: Part | 'affix' | 'sentence';
+  part?: Part | 'affix' | 'sentence' | 'sound';
   /** The part of each `; ` group of the prompt, and of the answer, on a word of several parts. */
   promptSenses?: Part[];
   answerSenses?: Part[];
@@ -122,7 +122,7 @@ export const isAffixCard = (card: DeckCard) => isAffix(card.b) && !!card.xb;
 /** An affix or a sound: no clip of its own, so it sits out the games played by ear. */
 export const isEarless = (card: DeckCard) => isAffixCard(card) || card.k === 'sound';
 const partOf = (card: DeckCard): StudyCard['part'] =>
-  isAffixCard(card) ? 'affix' : /^\p{L}$/u.test(card.b) ? 'letter' : card.k === 'sentence' ? 'sentence' : card.p;
+  isAffixCard(card) ? 'affix' : card.k === 'sound' ? 'sound' : /^\p{L}$/u.test(card.b) ? 'letter' : card.k === 'sentence' ? 'sentence' : card.p;
 
 export function cardsOf(node: DeckNode): DeckCard[] {
   return [...(node.cards ?? []), ...(node.children ?? []).flatMap(cardsOf)];

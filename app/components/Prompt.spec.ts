@@ -678,4 +678,10 @@ describe('the part of speech', () => {
   it('is left off a card of no part', async () => {
     expect(await partsOn(CARD)).toEqual([]);
   });
+
+  it('names a sound a sound, a letter a letter', async () => {
+    const sound = toStudyCard({ id: 'ui', f: 'звук өй, как в нидерландском слове «сад»', b: 'ui', p: 'letter', k: 'sound' });
+    const letter = toStudyCard({ id: 'b', f: 'буква «бэй»', b: 'b', p: 'letter' });
+    expect([await partsOn(sound as never), await partsOn(letter as never)]).toEqual([['sound'], ['letter']]);
+  });
 });

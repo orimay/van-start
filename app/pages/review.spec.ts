@@ -24,7 +24,7 @@ beforeEach(async () => {
   // Mix-ups are searched in the library.
   store.library.value = store.deck.value;
   store.scores.value = {};
-  store.updateSettings({ groupSize: 5, games: ['match', 'choice', 'recallNative', 'recall', 'type'] });
+  store.updateSettings({ groupSize: 5, games: ['match', 'choice', 'recallNative', 'recall', 'type'], order: undefined });
 });
 
 describe('review', () => {
@@ -190,6 +190,22 @@ describe('the order', () => {
       await doRecall(w, true);
     }
     expect(asked).toEqual(['p2', 'p0', 'p1']);
+  });
+
+  describe('when new words come most frequent first', () => {
+    it('asks the more frequent of equally hard words first', async () => {
+      store.updateSettings({ order: 'frequency' });
+      store.deck.value = { id: 'root', name: 'Root', children: [{ id: 's', name: 'Section', cards: cards.map((c, i) => ({ ...c, z: [3, 5, 4][i] })) }] };
+      givenLearned('k0', 'k1', 'k2');
+      for (const id of ['k0', 'k1', 'k2']) givenDue(id, 'recall');
+      const w = await doMount();
+      const asked: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        asked.push(promptOf(w));
+        await doRecall(w, true);
+      }
+      expect(asked).toEqual(['p1', 'p2', 'p0']);
+    });
   });
 
   it('starts with the hardest words of the game', async () => {
