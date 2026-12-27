@@ -8,6 +8,7 @@ import Answer from './Answer.vue';
 import Prompt from './Prompt.vue';
 import { linkable, toStudyCard, type DeckNode } from '@/utils/deck';
 import { basesOf, buildIndex, familyOfWord } from '@/utils/links';
+import { surfaceOf } from '@/utils/surface';
 import { type Confusions, linked, unlinked } from '@/utils/confusions';
 
 const { deck, learned, added, hidden, settings } = vi.hoisted(() => ({ deck: { value: undefined as DeckNode | undefined }, learned: new Set<string>(), added: new Set<string>(), hidden: new Set<string>(), settings: { value: { language: 'en' } as { language: string; relearnDeep?: boolean } } }));
@@ -44,7 +45,7 @@ const studied = shallowRef(0);
 
 const cards = [
   { id: 'ver', f: 'пере-, изменение; прочь, от-', b: 'ver-', xb: 'verkopen, verhuizen' },
-  { id: 'kopen', f: 'покупать', b: 'kopen', tr: 'ко:пэн', xb: 'Ik wil brood kopen.', xf: 'Я хочу купить хлеб.' },
+  { id: 'kopen', f: 'покупать', b: 'kopen', p: 'verb' as const, tr: 'ко:пэн', xb: 'Ik wil brood kopen.', xf: 'Я хочу купить хлеб.' },
   { id: 'verliezen', f: 'терять', b: 'verliezen', n: 'от: ver- (прочь, от-) + liezen' },
   { id: 'verkopen', f: 'продавать', b: 'verkopen', n: 'от: ver- (пере-, изменение) + kopen (покупать)' },
   { id: 'koper', f: 'покупатель', b: 'de koper', n: 'от: kopen (покупать)' },
@@ -108,6 +109,20 @@ describe('a word a note derives the card from', () => {
     const w = await doMount('verkopen');
     await findLinks(w)[1]!.trigger('click');
     expect(readSheet(w)).toEqual({ word: 'kopen', transcription: '[ко:пэн]', senses: ['покупать'], example: ['Ik wil brood kopen.', 'Я хочу купить хлеб.'], status: 'Learned', derived: ['verkopen продавать new', 'de koper покупатель new'], related: [], mixedUp: [] });
+  });
+});
+
+describe('the part of speech of a sheet', () => {
+  it('is named in its colour, the meaning tinted as the word\'s card', async () => {
+    const w = await doOpenKopen();
+    const parts = w.findAll('[data-testid="card-sheet-part"]');
+    expect(parts.map(p => ({ text: p.text(), coloured: p.classes().some(c => c.includes('oklch')) }))).toEqual([{ text: 'verb', coloured: true }]);
+    expect(w.get('[data-testid="card-sheet-meaning"]').classes()).toEqual(expect.arrayContaining(surfaceOf(toStudyCard(cards[1]!)).split(' ')));
+  });
+
+  it('is left off a word of no part', async () => {
+    const w = await doOpenKoper();
+    expect(w.findAll('[data-testid="card-sheet-part"]')).toEqual([]);
   });
 });
 

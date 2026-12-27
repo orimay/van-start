@@ -70,7 +70,7 @@ const NO_RECORD = { lapses: 0, difficulty: 0 };
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));
 const followingCards = store.followingCards(node).filter(c => !sectionIds.has(c.id));
 /** Fixed for the visit: new words are taken in deck order, or the most frequent first. */
-const inOrder = settings.value.order === 'frequency' ? byFrequency : <T,>(cards: T[]) => cards;
+const inOrder = settings.value.order !== 'book' ? byFrequency : <T,>(cards: T[]) => cards;
 const sectionInOrder = inOrder(sectionCards);
 const followingInOrder = inOrder(followingCards);
 /** Cards a group of this section can hold: its own, the following ones it is topped up with, and any a mix-up brings along. */

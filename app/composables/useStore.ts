@@ -39,7 +39,7 @@ export interface Settings {
   pronounceFirst?: boolean;
   /** What tops up a short group: words that gave trouble (unset) or the next group's. */
   topUp?: 'trouble' | 'next';
-  /** New words are taken in deck order, or the most frequent first. */
+  /** New words are taken in deck order, or the most frequent first, as unset. */
   order?: 'book' | 'frequency';
   /** Recall: seconds to think before the answer shows. */
   recallSeconds: 5 | 10 | 15 | 20 | 30;

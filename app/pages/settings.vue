@@ -143,7 +143,7 @@ watch(draft, value => store.updateSettings(value));
       <p class="-mt-1 text-xs text-stone-500 dark:text-stone-400">A new group plays them in this order. At least one stays on. Every game but Associating and Recognizing is reviewed on its own schedule, with its own mistakes.</p>
       <label class="flex items-center justify-between gap-2">
         <span class="flex flex-col">Take new words<span class="text-xs text-stone-500 dark:text-stone-400">Most frequent first: by how often they are said in Dutch films and TV.</span></span>
-        <select class="tile py-1" :value="draft.order ?? 'book'" data-testid="order" @change="draft = { ...draft, order: ($event.target as HTMLSelectElement).value as 'book' | 'frequency' }">
+        <select class="tile py-1" :value="draft.order ?? 'frequency'" data-testid="order" @change="draft = { ...draft, order: ($event.target as HTMLSelectElement).value as 'book' | 'frequency' }">
           <option value="book">In book order</option>
           <option value="frequency">Most frequent first</option>
         </select>

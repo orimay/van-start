@@ -79,12 +79,18 @@ describe('a group taken by frequency', () => {
         { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1', z: 3 }, { id: 'b2', f: 'b2', b: 'b2', z: 5 }] },
       ],
     };
-    store.updateSettings({ groupSize: 2, order: 'frequency' });
-    onTestFinished(() => store.updateSettings({ order: undefined }));
+    store.updateSettings({ groupSize: 2, order: undefined });
   });
 
   it('holds the most frequent words of the section first', async () => {
     expect((await introPrompts(await doOpen(), 2)).sort()).toEqual(['a2', 'b2']);
+  });
+
+  it('holds the words in deck order when set so', async () => {
+    const store = useStore();
+    store.updateSettings({ order: 'book' });
+    onTestFinished(() => store.updateSettings({ order: undefined }));
+    expect(await introPrompts(await doOpen(), 2)).toEqual(['a1', 'a2']);
   });
 
   it('leaves out a frozen section', async () => {

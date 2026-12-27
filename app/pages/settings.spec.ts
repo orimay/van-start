@@ -176,14 +176,15 @@ describe('games', () => {
     expect(store.settings.value.topUp).toBe('next');
   });
 
-  it('takes new words in deck order, or the most frequent first on choice', async () => {
+  it('takes the most frequent new words first, or in deck order on choice', async () => {
     const store = useStore();
     await store.ready;
     store.updateSettings({ order: undefined });
     const w = await mountSuspended(Settings);
-    expect((w.get('[data-testid="order"]').element as HTMLSelectElement).value).toBe('book');
-    await w.get('[data-testid="order"]').setValue('frequency');
-    expect(store.settings.value.order).toBe('frequency');
+    expect((w.get('[data-testid="order"]').element as HTMLSelectElement).value).toBe('frequency');
+    await w.get('[data-testid="order"]').setValue('book');
+    expect(store.settings.value.order).toBe('book');
+    store.updateSettings({ order: undefined });
   });
 
   it('keeps the last game on', async () => {

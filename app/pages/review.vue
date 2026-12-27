@@ -4,8 +4,7 @@ import type { Score } from '@/utils/score';
 import { shallowRef } from 'vue';
 import type { Position, Stage } from '@/components/Session.vue';
 import { withConfusions } from '@/utils/confusions';
-import { cardsOf, nodeAt, toStudyCard } from '@/utils/deck';
-import { byFrequency } from '@/utils/group';
+import { cardsOf, nodeAt, toStudyCard, type DeckCard } from '@/utils/deck';
 import { reviewGameOf, type ReviewGame } from '@/utils/games';
 import { sessionScore } from '@/utils/score';
 import { saveBeforeUpdate } from '@/utils/update-hold';
@@ -54,8 +53,8 @@ const saved = takeUpdateReload(location.pathname + location.search) ? takeSaved(
 const now = new Date();
 const byId = new Map(all.map(c => [c.id, c]));
 const learnedAt = new Map(Object.keys(store.progress.value).map((id, i) => [id, i]));
-/** Where each card stands in the order new words come in: most frequent first, or as learned. */
-const rank = settings.value.order === 'frequency' ? new Map(byFrequency(candidates).map((c, i) => [c.id, i])) : learnedAt;
+/** The more frequent of two cards first, when new words come most frequent first; own cards carry no frequency and lead. */
+const byFrequency = settings.value.order !== 'book' ? (a: DeckCard, b: DeckCard) => (b.z ?? Infinity) - (a.z ?? Infinity) || 0 : () => 0;
 /** Misses over right answers in this game. */
 const balanceOf = (id: string) => (store.scores.value[id]?.[reviewGame]?.wrong ?? 0) - (store.scores.value[id]?.[reviewGame]?.right ?? 0);
 /** Learned cards anywhere a mixed-up card can bring along. */
@@ -65,8 +64,8 @@ const batch = saved
   : withConfusions(
       candidates
         .filter(c => (section ? store.isLearned(c.id) && store.playedIn(c.id, reviewGame) : store.isDue(c.id, now, reviewGame)))
-        // Hardest first, so they get the most chances to come back; among equals, the order new words come in.
-        .sort((a, b) => balanceOf(b.id) - balanceOf(a.id) || rank.get(a.id)! - rank.get(b.id)!),
+        // Hardest first, so they get the most chances to come back; among equals, the most frequent, then as learned.
+        .sort((a, b) => balanceOf(b.id) - balanceOf(a.id) || byFrequency(a, b) || learnedAt.get(a.id)! - learnedAt.get(b.id)!),
       askable,
       store.confusions.value,
       Infinity,

@@ -2,12 +2,15 @@
 import { letterCount, toStudyCard } from '@/utils/deck';
 import { cardKey, exampleKey } from '@/utils/play';
 import { speak, speakExample } from '@/utils/speak';
+import { partsOf, senseColourOf, surfaceOf, surfaceStyleOf } from '@/utils/surface';
 
 const sheet = useCardSheet();
 const { isLearned, isHidden, confusions, unconfuse, familyOf, relearn, settings, isOptional, isAdded, addToStudy, removeFromStudy } = useStore();
 const layer = computed(() => sheet.layers.value.at(-1));
 const card = computed(() => layer.value && sheet.index.value.byId.get(layer.value.id));
 const study = computed(() => card.value && toStudyCard(card.value));
+/** The word's parts of speech, once each, named in their colours as on its card. */
+const parts = computed(() => (study.value ? partsOf(study.value) : []));
 /** An old root notes link to: no game asks it, so it is never learned or mixed up. */
 const root = computed(() => card.value?.k === 'root');
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -85,9 +88,10 @@ const { dragY, dragging, onDragStart } = useSheetDrag(body, () => sheet.close())
           <button type="button" class="btn-ghost px-2" aria-label="Close" data-testid="card-sheet-close" @click="sheet.close()">✕</button>
         </div>
         <p v-if="card.tr" class="text-stone-500 dark:text-stone-400" data-testid="card-sheet-transcription">[{{ card.tr }}]</p>
+        <p v-if="parts.length" class="text-xs" data-testid="card-sheet-parts"><template v-for="(part, i) in parts" :key="part"><template v-if="i"> · </template><span data-testid="card-sheet-part" :class="senseColourOf(part)">{{ part }}</span></template></p>
       </div>
       <div ref="body" class="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-2" data-testid="card-sheet-body">
-        <p data-testid="card-sheet-meaning">
+        <p class="rounded-lg border px-3 py-2" :class="surfaceOf(study)" :style="surfaceStyleOf(study)" data-testid="card-sheet-meaning">
           <span v-for="sense in card.f.split('; ')" :key="sense" class="block" :class="{ 'font-semibold text-sky-700 dark:text-sky-400': layer?.gloss && same(layer.gloss, sense) && card.f.includes('; ') }" data-testid="card-sheet-sense">{{ sense }}</span>
         </p>
         <NoteList v-if="card.n" :note="card.n" :kinds="study?.promptKinds" :self="card.id" class="mx-0!" testid="card-sheet-note" />
