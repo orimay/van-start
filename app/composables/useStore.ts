@@ -3,7 +3,7 @@ import { type CardInput, createEmptyCard, fsrs, type Grade, Rating, State } from
 import { computed, shallowRef, triggerRef } from 'vue';
 import { withUuids } from '@/utils/course-ids';
 import { CUSTOM_ID, emptyCustom } from '@/utils/custom';
-import { cardsOf, type DeckNode, isEarless, linkable } from '@/utils/deck';
+import { cardsOf, type DeckNode, isEarless, linkable, sectionCardsOf } from '@/utils/deck';
 import { applyEdits, type Edits, noEdits } from '@/utils/edits';
 import { frozenIn } from '@/utils/frozen';
 import { type KindSwitches, shownCards } from '@/utils/kinds';
@@ -107,6 +107,9 @@ const hidden = computed(() => {
 });
 /** The frozen sections, their subsections included, and their cards. */
 const frozen = computed(() => deck.value ? frozenIn(deck.value, settings.value.frozen ?? []) : { sections: new Set<string>(), cards: new Set<string>() });
+/** The studied cards by id: the words met in a section resolve here, so one switched off drops out. */
+const studiedById = computed(() => new Map(deck.value ? cardsOf(deck.value).map(c => [c.id, c]) : []));
+const isSectionFrozen = (node: DeckNode) => frozen.value.sections.has(node.id);
 /** The card plays the game. */
 const playedIn = (id: string, game: string) => playsIn(earless.value.has(id), game);
 
@@ -362,6 +365,8 @@ export function useStore() {
     isStarted,
     isFrozen: (sectionId: string) => frozen.value.sections.has(sectionId),
     isCardFrozen: (id: string) => frozen.value.cards.has(id),
+    /** What the section teaches, the words of other chapters met in it included; `open` leaves frozen sections out. */
+    sectionCards: (node: DeckNode, open = false) => sectionCardsOf(node, studiedById.value, open ? isSectionFrozen : undefined),
     freeze(sectionId: string) {
       updateSettings({ frozen: [...new Set([...(settings.value.frozen ?? []), sectionId])] });
     },

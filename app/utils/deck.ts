@@ -52,6 +52,8 @@ export interface DeckNode {
   children?: DeckNode[];
   /** Old or bookish words the notes derive from: they open from a link, and no game asks them. */
   roots?: DeckCard[];
+  /** Words of other chapters met in the section, by card id: it teaches them too, their progress shared. */
+  also?: string[];
   /** Cards merged into another, by the id of the card they went into: their progress moves over. */
   merged?: Record<string, string>;
 }
@@ -124,6 +126,16 @@ const partOf = (card: DeckCard): StudyCard['part'] =>
 
 export function cardsOf(node: DeckNode): DeckCard[] {
   return [...(node.cards ?? []), ...(node.children ?? []).flatMap(cardsOf)];
+}
+
+const keepAll = () => false;
+
+/** What a section teaches: each node's own cards, then the words met in it, then its subsections; each card once, those switched off left out. */
+export function sectionCardsOf(node: DeckNode, byId: ReadonlyMap<string, DeckCard>, isSetAside: (node: DeckNode) => boolean = keepAll): DeckCard[] {
+  const seen = new Set<string>();
+  const isFirst = (card: DeckCard) => !seen.has(card.id) && !!seen.add(card.id);
+  const walk = (n: DeckNode): DeckCard[] => (isSetAside(n) ? [] : [...(n.cards ?? []), ...(n.also ?? []).flatMap(id => byId.get(id) ?? []), ...(n.children ?? []).flatMap(walk)]);
+  return walk(node).filter(isFirst);
 }
 
 /** Every card a note can link to: the course's, then its old roots. */

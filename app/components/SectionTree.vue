@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMenu } from '@/composables/useMenu';
-import { shallowRef } from 'vue';
+import { computed, shallowRef } from 'vue';
 import { cardsOf, type DeckNode, isAffixCard } from '@/utils/deck';
 import { reviewedOn } from '@/utils/today';
 import { GAME_TITLES, playsIn, type ReviewGame, REVIEW_GAMES } from '@/utils/games';
@@ -11,7 +11,7 @@ import { kindsIn } from '@/utils/kinds';
 
 /** `whole`: the nodes are the deck root itself, reached by the path `all`. */
 const props = defineProps<{ nodes: DeckNode[]; path: number[]; whole?: boolean }>();
-const { isLearned, isThrough, isStarted, isFrozen, isCardFrozen, freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews } = useStore();
+const { isLearned, isThrough, isStarted, isFrozen, sectionCards, freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews } = useStore();
 const open = shallowRef<number | undefined>(props.whole ? 0 : undefined);
 /** Row asking whether to learn new cards or review learned ones. */
 const menu = useMenu('start-menu');
@@ -22,7 +22,7 @@ const keyOf = (i: number) => (props.whole ? 'all' : [...props.path, i].join('.')
 function optionsOf(node: DeckNode, i: number) {
   const { learned, frozen, total } = countsOf(node);
   const all = cardsOf(node).map(c => c.id);
-  const open = cardsOf(node).filter(c => !isCardFrozen(c.id));
+  const open = sectionCards(node, true);
   const learn = learned + frozen < total ? [{ id: 'learn', label: 'Learn', to: linkTo('learn', i), done: open.filter(c => isThrough(c.id)).length, total: open.length, reset: { what: 'learning', count: all.length, reset: () => forgetLearning(all) } }] : [];
   const reviewed = reviewedOn(reviewLog.value, new Date());
   const known = cardsOf(node).filter(c => isLearned(c.id));
@@ -52,13 +52,18 @@ async function start(node: DeckNode, i: number) {
   if (options[0]) await navigateTo(options[0].to);
 }
 
-/** Cards through learning; of the rest, those set aside in a frozen section and those started elsewhere. */
-function countsOf(node: DeckNode) {
-  const cards = cardsOf(node);
+/** Cards through learning, the words of other chapters met in the section included; of the rest, those set aside in a frozen section and those started elsewhere. */
+function countOf(node: DeckNode) {
+  const cards = sectionCards(node);
+  const openIds = new Set(sectionCards(node, true).map(c => c.id));
   const rest = cards.filter(c => !isThrough(c.id));
-  const frozen = rest.filter(c => isCardFrozen(c.id)).length;
-  return { learned: cards.length - rest.length, started: rest.filter(c => !isCardFrozen(c.id) && isStarted(c.id)).length, frozen, total: cards.length };
+  const open = rest.filter(c => openIds.has(c.id));
+  return { learned: cards.length - rest.length, started: open.filter(c => isStarted(c.id)).length, frozen: rest.length - open.length, total: cards.length };
 }
+
+/** Counted once per render: the row reads them many times. */
+const counts = computed(() => new Map(props.nodes.map(node => [node, countOf(node)])));
+const countsOf = (node: DeckNode) => counts.value.get(node)!;
 
 /** Learned, started and frozen shares, all 0 for a section with every card switched off. */
 function sharesOf(node: DeckNode) {
@@ -68,7 +73,7 @@ function sharesOf(node: DeckNode) {
 
 /** Learning groups the section's new cards still make, out of all it makes, frozen cards left out. */
 function groupsOf(node: DeckNode) {
-  const open = cardsOf(node).filter(c => !isCardFrozen(c.id));
+  const open = sectionCards(node, true);
   const size = settings.value.groupSize;
   return { left: Math.ceil(open.filter(c => !isThrough(c.id)).length / size), total: Math.ceil(open.length / size) };
 }

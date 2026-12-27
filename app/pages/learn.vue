@@ -41,8 +41,9 @@ const pathKey = String(route.query.path ?? '');
 const path = pathKey === 'all' ? [] : pathKey.split('-').filter(Boolean).map(Number);
 const root = store.deck.value!;
 const node = nodeAt(root, path) ?? root;
-/** The section's cards, those of frozen sections set aside. */
-const sectionCards = cardsOf(node).filter(c => !store.isCardFrozen(c.id));
+/** The section's cards and the words of other chapters met in it, those of frozen sections set aside. */
+const sectionCards = store.sectionCards(node, true);
+const sectionIds = new Set(sectionCards.map(c => c.id));
 const pool = cardsOf(root).map(c => toStudyCard(c));
 const known = [...pool.filter(c => store.isLearned(c.id)), ...sectionCards].map(c => c.id);
 
@@ -67,13 +68,13 @@ function isStarted(id: string) {
 const NO_RECORD = { lapses: 0, difficulty: 0 };
 /** Cards with nothing left to learn: the rest join groups. */
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));
-const followingCards = following(cardsOf(root), sectionCards).filter(c => !store.isCardFrozen(c.id));
+const followingCards = following(cardsOf(root), cardsOf(node)).filter(c => !store.isCardFrozen(c.id) && !sectionIds.has(c.id));
 /** Fixed for the visit: new words are taken in deck order, or the most frequent first. */
 const inOrder = settings.value.order === 'frequency' ? byFrequency : <T,>(cards: T[]) => cards;
 const sectionInOrder = inOrder(sectionCards);
 const followingInOrder = inOrder(followingCards);
 /** Cards a group of this section can hold: its own, the following ones it is topped up with, and any a mix-up brings along. */
-const reachable = new Map(cardsOf(root).filter(c => !store.isCardFrozen(c.id)).map(c => [c.id, c]));
+const reachable = new Map([...cardsOf(root).filter(c => !store.isCardFrozen(c.id)), ...sectionCards].map(c => [c.id, c]));
 /** Cards linked to a mix-up: a group may hold them on top of its top-up. */
 const mixedUp = new Set(Object.keys(store.confusions.value));
 
@@ -157,7 +158,6 @@ function readResume(): Resume | undefined {
     if (old && !sessions.get(resumeKey(old.path))) sessions.set(resumeKey(old.path), JSON.stringify(old));
     const data = JSON.parse(sessions.get(resumeKey(pathKey)) ?? 'null') as Resume | null;
     // A top-up adds at most four words; more is a spot saved when top-ups filled a whole group.
-    const sectionIds = new Set(sectionCards.map(c => c.id));
     const valid = data?.path === pathKey && data.ids.every(id => reachable.has(id)) && data.ids.filter(id => !sectionIds.has(id) && !mixedUp.has(id)).length < 5 && data.ids.some(id => !isDone(id));
     return valid ? data : undefined;
   } catch {

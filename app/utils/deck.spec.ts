@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cardsOf, linkable, splitAffix, toStudyCard } from './deck';
+import { cardsOf, linkable, sectionCardsOf, splitAffix, toStudyCard } from './deck';
+import type { DeckNode } from './deck';
 import { play } from './play';
 import { speak } from './speak';
 
@@ -96,5 +97,34 @@ describe('the old roots of a course', () => {
 
   it('are linkable after its cards', () => {
     expect(linkable(course).map(c => c.b)).toEqual(['het gemak', 'mak']);
+  });
+});
+
+describe('the cards of a section', () => {
+  const card = (id: string) => ({ id, f: id, b: id });
+  const deck: DeckNode = {
+    id: 'root', name: 'Root',
+    children: [
+      { id: '1', name: '1', cards: [card('a'), card('b')] },
+      { id: '2', name: '2', cards: [card('c')], also: ['a', 'gone'], children: [{ id: '2a', name: '2a', cards: [card('d')], also: ['b', 'a'] }] },
+    ],
+  };
+  const byId = new Map(cardsOf(deck).map(c => [c.id, c]));
+  const ids = (node: DeckNode, setAside?: (node: DeckNode) => boolean) => sectionCardsOf(node, byId, setAside).map(c => c.id);
+
+  it('are its own, then the words of other chapters met in it, each once', () => {
+    expect(ids(deck.children![1]!)).toEqual(['c', 'a', 'd', 'b']);
+  });
+
+  it('leave out a word switched off', () => {
+    expect(ids(deck.children![1]!)).not.toContain('gone');
+  });
+
+  it('leave out a section set aside, with the words met in it', () => {
+    expect(ids(deck.children![1]!, node => node.id === '2a')).toEqual(['c', 'a']);
+  });
+
+  it('keep a word met in the section when its own section is set aside', () => {
+    expect(ids(deck, node => node.id === '1')).toEqual(['c', 'a', 'd', 'b']);
   });
 });

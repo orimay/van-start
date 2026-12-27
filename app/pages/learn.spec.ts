@@ -102,6 +102,50 @@ describe('a group taken by frequency', () => {
   });
 });
 
+describe('a word of another chapter met in the section', () => {
+  beforeEach(() => {
+    const store = useStore();
+    store.deck.value = {
+      id: 'root', name: 'Root',
+      children: [
+        { id: 'a', name: 'A', cards: [{ id: 'a1', f: 'a1', b: 'a1' }, { id: 'a2', f: 'a2', b: 'a2' }] },
+        { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1' }], also: ['a1', 'a2'] },
+      ],
+    };
+    store.updateSettings({ groupSize: 2 });
+  });
+
+  it('joins its group after the section own words', async () => {
+    expect(await introPrompts(await doOpen('1'), 2)).toEqual(['b1', 'a1']);
+  });
+
+  it('is not taught again once learned', async () => {
+    const store = useStore();
+    store.rate('a1', store.Rating.Good);
+    expect(await introPrompts(await doOpen('1'), 2)).toEqual(['b1', 'a2']);
+  });
+
+  it('is taught when its own section is frozen', async () => {
+    const store = useStore();
+    store.freeze('a');
+    onTestFinished(() => store.unfreeze('a'));
+    expect(await introPrompts(await doOpen('1'), 2)).toEqual(['b1', 'a1']);
+  });
+
+  it('is not topped up twice from the words that follow', async () => {
+    const store = useStore();
+    store.deck.value = {
+      id: 'root', name: 'Root',
+      children: [
+        { id: 'a', name: 'A', cards: [{ id: 'a1', f: 'a1', b: 'a1' }], also: ['b1'] },
+        { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1' }] },
+      ],
+    };
+    store.updateSettings({ groupSize: 4, topUp: 'next' });
+    expect(leftOf(await doOpen('0'))).toBe(2);
+  });
+});
+
 describe('a word mixed up with another', () => {
   afterEach(() => useStore().unconfuse('a1', 'b1'));
 

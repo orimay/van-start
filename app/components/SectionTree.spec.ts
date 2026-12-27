@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import SectionTree from './SectionTree.vue';
 import { LONG_PRESS_MS } from '@/composables/useLongPress';
-import type { DeckNode } from '@/utils/deck';
+import { cardsOf, type DeckNode, sectionCardsOf } from '@/utils/deck';
 import type { KindSwitches } from '@/utils/kinds';
 
-const { navigate, learned, started, frozen, frozenCards, freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings } = vi.hoisted(() => ({
+const { navigate, learned, started, frozen, freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings } = vi.hoisted(() => ({
   forgetLearning: vi.fn(),
   forgetReviews: vi.fn(),
   updateSettings: vi.fn(),
@@ -17,15 +17,14 @@ const { navigate, learned, started, frozen, frozenCards, freeze, unfreeze, setti
   navigate: vi.fn(),
   learned: new Set<string>(),
   started: new Set<string>(),
-  /** Frozen sections, own or under a frozen one, and the cards in them. */
+  /** Frozen sections, own or under a frozen one. */
   frozen: new Set<string>(),
-  frozenCards: new Set<string>(),
   settings: { value: { groupSize: 5, games: ['recall'] as string[], kinds: {} as KindSwitches, groupKinds: {} as Record<string, KindSwitches>, frozen: undefined as string[] | undefined } },
   library: { value: undefined as DeckNode | undefined },
   reviewLog: { value: undefined as { day: string; ids: string[] } | undefined },
 }));
 mockNuxtImport('navigateTo', () => navigate);
-mockNuxtImport('useStore', () => () => ({ isLearned: (id: string) => learned.has(id), isThrough: (id: string) => learned.has(id), isStarted: (id: string) => started.has(id), isFrozen: (id: string) => frozen.has(id), isCardFrozen: (id: string) => frozenCards.has(id), freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings }));
+mockNuxtImport('useStore', () => () => ({ isLearned: (id: string) => learned.has(id), isThrough: (id: string) => learned.has(id), isStarted: (id: string) => started.has(id), isFrozen: (id: string) => frozen.has(id), sectionCards: (node: DeckNode, open = false) => sectionCardsOf(node, new Map(cardsOf(library.value!).map(c => [c.id, c])), open ? n => frozen.has(n.id) : undefined), freeze, unfreeze, settings, library, reviewLog, forgetLearning, forgetReviews, updateSettings }));
 
 const section: DeckNode = { id: 's', name: 'Lesson 1', cards: [{ id: 'a', f: 'f', b: 'b' }, { id: 'b', f: 'f', b: 'b' }] };
 const withSentences: DeckNode = {
@@ -46,7 +45,6 @@ beforeEach(async () => {
   learned.clear();
   started.clear();
   frozen.clear();
-  frozenCards.clear();
   reviewLog.value = undefined;
   library.value = { id: 'root', name: 'root', children: [section] };
   settings.value = { groupSize: 5, games: ['recall'], kinds: {}, groupKinds: {}, frozen: [] };
@@ -66,8 +64,8 @@ describe('the progress bar', () => {
   it('names the learned, started and frozen shares', async () => {
     learned.add('a');
     started.add('b');
-    frozenCards.add('c').add('e');
-    const w = await doMount({ ...section, cards: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, f: 'f', b: 'b' })) });
+    frozen.add('s1');
+    const w = await doMount({ ...section, cards: ['a', 'b', 'd'].map(id => ({ id, f: 'f', b: 'b' })), children: [{ id: 's1', name: 'Part 2', cards: ['c', 'e'].map(id => ({ id, f: 'f', b: 'b' })) }] });
     expect(readBar(w)).toBe('20% learned, 20% started, 40% frozen');
   });
 
@@ -79,7 +77,7 @@ describe('the progress bar', () => {
 
   it('counts a frozen card already learned as learned', async () => {
     learned.add('a');
-    frozenCards.add('a').add('b');
+    frozen.add('s');
     const w = await doMount();
     expect(readBar(w)).toBe('50% learned, 50% frozen');
   });
@@ -88,7 +86,6 @@ describe('the progress bar', () => {
 describe('a frozen section', () => {
   beforeEach(() => {
     frozen.add('s');
-    frozenCards.add('a').add('b');
     settings.value.frozen = ['s'];
   });
 
@@ -126,7 +123,6 @@ describe('a frozen section', () => {
 
   it('keeps its subsections frozen, with no snowflake of their own', async () => {
     frozen.add('s1');
-    frozenCards.add('c');
     const w = await doMount({ ...section, children: [{ id: 's1', name: 'Part 2', cards: [{ id: 'c', f: 'f', b: 'b' }] }] });
     await w.get('[data-testid="section-0"] button').trigger('click');
     expect(w.findAll('[data-testid="frozen"]').length).toBe(2);
@@ -260,6 +256,39 @@ describe('review menu', () => {
     const writing = w.get('[data-testid="review-type"]');
     expect(writing.findAll('span').filter(s => !s.find('span').exists()).map(s => s.text()).filter(Boolean)).toEqual(['Review: Writing', '1/2']);
     expect(writing.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('50');
+  });
+});
+
+describe('a word of another chapter met in the section', () => {
+  const other: DeckNode = { id: 'o', name: 'Lesson 2', cards: [{ id: 'z', f: 'f', b: 'b' }] };
+  const meeting: DeckNode = { ...section, also: ['z'] };
+
+  beforeEach(() => {
+    library.value = { id: 'root', name: 'root', children: [meeting, other] };
+  });
+
+  it('counts among its words', async () => {
+    learned.add('z');
+    const w = await doMount(meeting);
+    expect(w.get('[data-testid="learned-count"]').text()).toBe('1/3');
+  });
+
+  it('makes its groups', async () => {
+    settings.value = { groupSize: 1, games: ['recall'], kinds: {}, groupKinds: {} };
+    const w = await doMount(meeting);
+    expect(w.get('[data-testid="groups-left"]').text()).toBe('3/3 groups left');
+  });
+
+  it('is open while its own section is frozen', async () => {
+    frozen.add('o');
+    const w = await doMount(meeting);
+    expect(readBar(w)).toBe('0% learned');
+  });
+
+  it('is frozen with the section it is met in', async () => {
+    frozen.add('s');
+    const w = await doMount(meeting);
+    expect(readBar(w)).toBe('0% learned, 100% frozen');
   });
 });
 
