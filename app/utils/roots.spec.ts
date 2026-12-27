@@ -15,12 +15,12 @@ const byWord = new Map(cardsOf(deck).map(card => [card.b, card]));
 
 // Each old root, with the course words whose notes derive from it
 const DERIVED: Record<string, string[]> = {
-  'moeten': ['ontmoeten'], 'ant-': ['het antwoord'], '-woord': ['tegenwoordig'], 'ginnen': ['beginnen'],
+  'moeten': ['ontmoeten'], 'de raad': ['de voorraad'], 'rechten': ['het aanrecht'], 'ant-': ['het antwoord'], '-woord': ['tegenwoordig'], 'ginnen': ['beginnen'],
   'meen': ['gemeen'], 'geten': ['vergeten'], 'mak': ['het gemak'], 'wed': ['de wedstrijd'], 'gaderen': ['vergaderen'],
   'liezen': ['verliezen'], 'lijk': ['gelijk'], 'derven': ['bederven'], 'reed': ['gereed'],
   'de rede': ['de directe rede', 'de indirecte rede'], 'waren': ['bewaren'], 'wegen': ['bewegen'], 'dwijnen': ['verdwijnen'],
   'geschieden': ['de geschiedenis'], 'walden': ['het geweld'], 'inner': ['herinneren'], 'eer': ['eergisteren'],
-  'vro': ['vrolijk'], 'stede': ['besteden'], 'wezen': ['aanwezig'], 'loven': ['beloven'], 'reiden': ['bereiden'],
+  'vro': ['vrolijk'], 'stede': ['besteden'], 'wezen': ['aanwezig'], 'loven': ['beloven', 'geloven'], 'reiden': ['bereiden'],
   'langen': ['het belang'], 'verrukken': ['verrukkelijk'],
   'des': ["'s ochtends", "'s middags", "'s avonds", "'s nachts"], 'der': ['inderdaad'], 'den': ['ten slotte', 'ten oosten van'],
   'achten': ['geachte'], 'baren': ['geboren'], 'verlijden': ['het verleden'], 'beroeren': ['beroerd'], 'wonden': ['gewond'],

@@ -22,14 +22,12 @@ const NOT_SPLIT = [
   'de paling', 'de meter', 'de veter', 'de latte', 'de halte', 'het gevaar', 'de beker', 'beide', 
   'de wekker', 'de navel', 'de penis', 'het been', 'de lever', 'misselijk', 'mager', 'de nagel', 'de schaar',
   'de meester', 'de inversie', 'de optie', 'het weekend', 'de donder', 'de gel', 'de legitimatie', 'de productie', 'de animatie',
-  // A marked affix only by look (geen, de koning), or a fossil one (bellen, plotseling, geloven)
+  // A marked affix only by look (geen, de koning), or a fossil one (bellen, plotseling, gebruiken)
   'het beeld', 'geven', 'gelden', 'de koning', 'best', 'bellen', 'weinig', 'de bezem', 'het bed', 'de herfst', 'de bek', 'geel', 'gek',
   'de beurt', 'het ding', 'lelijk', 'vers', 'beige', 'de ring', 'de beschuit', 'de honing', 'ver', 'de verf', 'de ketting', 'de bes',
   'zalig', 'de camping', 'veilig', 'de benzine', 'de geit', 'de hersenen', 'de catering', 'de geest', 'de bende', 'stevig', 'de versie',
-  'bezig', 'plotseling', 'ig', 'lijk', 'twaalfhonderdvijftig', 'geloven', 'gebruiken', 'gebeuren', 'genieten', 'genezen', 'genoeg',
-  'gezond', 'gewoon', 'beneden', 'het geslacht', 'de genoot', 'de beek', 'het beest', 'nauwelijks',
-  // Made from a word the deck lacks or holds in another sense: rechten (prepare); old voor + raad; schenken (give); hakken (chop), not de hakken (heels)
-  'het aanrecht', 'de voorraad', 'het geschenk', 'het gehakt',
+  'bezig', 'plotseling', 'ig', 'lijk', 'twaalfhonderdvijftig', 'gebruiken', 'gebeuren', 'genieten', 'genezen', 'genoeg',
+  'gezond', 'gewoon', 'beneden', 'het geslacht', 'de genoot', 'de beek', 'het beest',
   // A frozen form, named as related instead: rechter (right-hand) beside recht, eerste beside eerst
   'rechter', 'eerste',
   // Loanwords taken whole: -tie, -ie, -ief, in-, inter- came with the word, no Dutch base inside
