@@ -39,6 +39,8 @@ export interface DeckCard {
   ps?: Part[];
   /** Where a course card comes from; the learner's own cards carry none. */
   t?: Tag[];
+  /** How often the Dutch side is met, on the Zipf scale; set by scripts/frequency.py. */
+  z?: number;
 }
 
 export type Part = 'noun' | 'proper noun' | 'form of address' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'numeral' | 'preposition' | 'conjunction' | 'interjection' | 'phrase' | 'letter';

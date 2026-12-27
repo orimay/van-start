@@ -36,3 +36,9 @@ export function following<T extends { id: string }>(deck: T[], section: T[]): T[
   if (!last) return [];
   return deck.slice(deck.findIndex(c => c.id === last.id) + 1);
 }
+
+/** The learner's own cards carry no frequency: they come first, as they were added to be learned. */
+const zOf = (card: { z?: number }) => card.z ?? Infinity;
+
+/** The most frequent cards first, deck order kept among equals. */
+export const byFrequency = <T extends { z?: number }>(cards: T[]): T[] => cards.toSorted((a, b) => zOf(b) - zOf(a));

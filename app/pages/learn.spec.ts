@@ -69,6 +69,39 @@ describe('the intro of a group with sections', () => {
   });
 });
 
+describe('a group taken by frequency', () => {
+  beforeEach(() => {
+    const store = useStore();
+    store.deck.value = {
+      id: 'root', name: 'Root',
+      children: [
+        { id: 'a', name: 'A', cards: [{ id: 'a1', f: 'a1', b: 'a1', z: 2 }, { id: 'a2', f: 'a2', b: 'a2', z: 6 }] },
+        { id: 'b', name: 'B', cards: [{ id: 'b1', f: 'b1', b: 'b1', z: 3 }, { id: 'b2', f: 'b2', b: 'b2', z: 5 }] },
+      ],
+    };
+    store.updateSettings({ groupSize: 2, order: 'frequency' });
+    onTestFinished(() => store.updateSettings({ order: undefined }));
+  });
+
+  it('holds the most frequent words of the section first', async () => {
+    expect((await introPrompts(await doOpen(), 2)).sort()).toEqual(['a2', 'b2']);
+  });
+
+  it('leaves out a frozen section', async () => {
+    const store = useStore();
+    store.freeze('a');
+    onTestFinished(() => store.unfreeze('a'));
+    expect((await introPrompts(await doOpen(), 2)).sort()).toEqual(['b1', 'b2']);
+  });
+
+  it('is topped up with the most frequent words that follow when set so', async () => {
+    const store = useStore();
+    store.updateSettings({ topUp: 'next' });
+    store.rate('a1', store.Rating.Again);
+    expect((await introPrompts(await doOpen('0'), 2)).sort()).toEqual(['a2', 'b2']);
+  });
+});
+
 describe('a word mixed up with another', () => {
   afterEach(() => useStore().unconfuse('a1', 'b1'));
 

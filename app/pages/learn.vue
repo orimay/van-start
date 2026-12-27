@@ -2,7 +2,7 @@
 import { computed, shallowRef } from 'vue';
 import type { Position, Stage } from '@/components/Session.vue';
 import { withConfusions } from '@/utils/confusions';
-import { following, nextGroup as groupOf } from '@/utils/group';
+import { byFrequency, following, nextGroup as groupOf } from '@/utils/group';
 import { sessionScore } from '@/utils/score';
 import { cardsOf, nodeAt, toStudyCard } from '@/utils/deck';
 import { takeUpdateReload } from '@/utils/update-reload';
@@ -68,6 +68,10 @@ const NO_RECORD = { lapses: 0, difficulty: 0 };
 /** Cards with nothing left to learn: the rest join groups. */
 const done = () => Object.fromEntries(pool.filter(c => isDone(c.id)).map(c => [c.id, store.progress.value[c.id] ?? NO_RECORD]));
 const followingCards = following(cardsOf(root), sectionCards).filter(c => !store.isCardFrozen(c.id));
+/** Fixed for the visit: new words are taken in deck order, or the most frequent first. */
+const inOrder = settings.value.order === 'frequency' ? byFrequency : <T,>(cards: T[]) => cards;
+const sectionInOrder = inOrder(sectionCards);
+const followingInOrder = inOrder(followingCards);
 /** Cards a group of this section can hold: its own, the following ones it is topped up with, and any a mix-up brings along. */
 const reachable = new Map(cardsOf(root).filter(c => !store.isCardFrozen(c.id)).map(c => [c.id, c]));
 /** Cards linked to a mix-up: a group may hold them on top of its top-up. */
@@ -130,7 +134,7 @@ const group = computed(() => {
 /** Cards through every game; those `held` count as not through, as they were when their group began. */
 const throughOf = (held: Set<string>) => Object.fromEntries(Object.entries(done()).filter(([id]) => !held.has(id)));
 /** The words of the group before mix-ups bring theirs along. */
-const ownGroupOf = (through: ReturnType<typeof done>) => groupOf(sectionCards, through, settings.value.groupSize, settings.value.topUp === 'next' ? followingCards : undefined);
+const ownGroupOf = (through: ReturnType<typeof done>) => groupOf(sectionInOrder, through, settings.value.groupSize, settings.value.topUp === 'next' ? followingInOrder : undefined);
 
 /** The group of the words not through yet. */
 function buildGroup(held = new Set<string>()) {
